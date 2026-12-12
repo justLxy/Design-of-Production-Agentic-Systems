@@ -102,6 +102,26 @@ def test_the_kernel_gets_no_api_keys(toolbox):
     assert "=> False" in obs.text
 
 
+def test_kernel_sets_system_python_for_cldk(toolbox):
+    tb, _, _ = toolbox
+    with tb.open_alert(ALERT):
+        obs = run(tb, "import os, sys\nos.environ['SYSTEM_PYTHON'] == sys.executable")
+    assert obs.ok and "=> True" in obs.text
+
+
+def test_kernel_transport_failure_still_completes_the_request(toolbox, monkeypatch):
+    tb, trace, path = toolbox
+    def failed_call(code):
+        raise RuntimeError("kernel unavailable")
+    monkeypatch.setattr(tb.kernel, "run", failed_call)
+    with tb.open_alert(ALERT), pytest.raises(RuntimeError, match="kernel unavailable"):
+        run(tb, "pass")
+    trace.terminal(TerminalStatus.CRASHED)
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    assert check_trace(events) == []
+    assert not events[-2]["ok"] and "kernel unavailable" in events[-2]["error"]
+
+
 def test_dispatcher_refusals(toolbox):
     tb, trace, path = toolbox
     with tb.open_alert(ALERT):

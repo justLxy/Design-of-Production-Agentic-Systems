@@ -78,6 +78,7 @@ class KernelProcess:
         # The model's code runs here, so it gets no API key (outside the sandbox the real
         # one is in our environment; inside it is a placeholder).
         env = {k: v for k, v in os.environ.items() if not SECRET_ENV.search(k)}
+        env["SYSTEM_PYTHON"] = self.python
         self.proc = subprocess.Popen(
             [self.python, "-m", "vulnagent.kernel", "--workspace", str(self.workspace), "--detach"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
@@ -224,7 +225,11 @@ class CodeActToolbox:
             self.trace.tool_result(alert_id, name, ok=True, via=self.via, chars=len(text))
             return Observation(call_id, name, True, text)
 
-        result = self.kernel.run(args["code"])
+        try:
+            result = self.kernel.run(args["code"])
+        except BaseException as e:
+            self.trace.tool_result(alert_id, name, ok=False, error=f"{type(e).__name__}: {e}", via=self.via)
+            raise
         text = format_result(result)
         error = result.get("error")
         if error is None:
@@ -271,7 +276,9 @@ class CodeActToolbox:
         try:
             after = (self.workspace / rel).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
-            after = ""  # deleted or garbled by the script: the diff will not apply
+            # An unreadable file cannot be represented by a valid text patch.
+            return {"status": "rejected", "diff": "",
+                    "checks": {"applies": False, "touches_flagged_line": None, "clean_rescan": None}}
         result = check_patch(rel, before, after, self.workspace, alert["line"], alert["test_id"])
         return {"status": result["status"], "diff": result["diff"], "checks": result["checks"]}
 

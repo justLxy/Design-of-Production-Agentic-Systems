@@ -306,7 +306,7 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
         return {"sites": shown[:MAX_SITES], "hidden": hidden + max(0, len(shown) - MAX_SITES)}
 
     def enclosing(path: str, line: int):
-        rel = policy.check(path).as_posix()
+        rel = policy.resolve(path).relative_to(workspace).as_posix()
         hit = analysis.get().locate(rel, line)
         if any(d.code == "file_not_in_graph" for d in hit.diagnostics or []):
             raise Refusal(f"{rel} is not in the analysed project")
@@ -359,7 +359,7 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
         ov = analysis.overview.get(signature)
         if ov is None:
             raise Refusal(f"no callable has the signature {signature!r}; use locate to find one")
-        policy.check(ov.path)
+        policy.resolve(ov.path)
         body = analysis.an.get_method_bodies([signature]).get(signature, "")
         numbered = "\n".join(f"{n:>5}| {text}" for n, text in enumerate(body.splitlines(), ov.start_line))
         return {"signature": signature, "path": ov.path, "start_line": ov.start_line, "end_line": ov.end_line,
@@ -383,27 +383,33 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
         edges.sort(key=lambda e: (e["from_line"] or 0, e["to_line"] or 0, e["var"]))
         return {"signature": hit.callable.signature, "edges": edges}
 
-    @mcp.tool(description=("Call sites that call a callable, by name. Add module (dotted, e.g. helpers.db_sqlite) "
-                           "when the name is ambiguous. Sites in files you may not read are counted in hidden."))
-    @guarded
-    def callers(name: Annotated[str, Field(min_length=1)], module: str | None = None) -> Sites:
+    def related_sites(name: str, module: str | None, *, incoming: bool) -> Sites:
+        # The queried callable and its neighbours are separate access decisions.
+        # In particular, external callees have no file to filter by.
+        an = analysis.get()
         try:
-            return sites(analysis.get().callers_of(name, in_module=module))
+            subject = an.resolve_callable(name, in_module=module)
+            if not subject.file:
+                raise Refusal("the callable has no workspace file")
+            policy.resolve(subject.file)
+            query = an.callers_of if incoming else an.callees_of
+            return sites(query(name, in_module=module))
         except Exception as e:
             if type(e).__name__ in CLDK_NAME_ERRORS:
                 raise Refusal(name_error(e)) from e
             raise
 
+    @mcp.tool(description=("Call sites that call a callable, by name. Add module (dotted, e.g. helpers.db_sqlite) "
+                           "when the name is ambiguous. Sites in files you may not read are counted in hidden."))
+    @guarded
+    def callers(name: Annotated[str, Field(min_length=1)], module: str | None = None) -> Sites:
+        return related_sites(name, module, incoming=True)
+
     @mcp.tool(description=("What a callable calls, by name, including library calls (external: true). Add module "
                            "when the name is ambiguous."))
     @guarded
     def callees(name: Annotated[str, Field(min_length=1)], module: str | None = None) -> Sites:
-        try:
-            return sites(analysis.get().callees_of(name, in_module=module))
-        except Exception as e:
-            if type(e).__name__ in CLDK_NAME_ERRORS:
-                raise Refusal(name_error(e)) from e
-            raise
+        return related_sites(name, module, incoming=False)
 
     @mcp.tool(description=("Route handlers and other entry points in files you may read, with CLDK's "
                            "entry-point coverage report (check it before trusting an empty list)."))

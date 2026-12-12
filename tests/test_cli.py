@@ -159,3 +159,31 @@ def test_a_failed_scan_still_writes_an_empty_report(tmp_path, monkeypatch):
     report, events = load(out)
     assert report["alerts"] == [] and report["scan"]["alert_count"] == 0
     assert events[-1]["status"] == "crashed"
+
+
+@pytest.mark.parametrize("failure", ["review", "close"])
+def test_review_and_cleanup_failures_preserve_outputs(tmp_path, monkeypatch, failure):
+    model = AutoSubmitModel()
+    out = run_cli(tmp_path, monkeypatch, model, kind="codeact")
+    original = getattr(cli.CodeActToolbox, failure)
+
+    def fail(tb, *args):
+        if failure == "close":
+            original(tb)
+        raise RuntimeError(f"{failure} failed")
+
+    monkeypatch.setattr(cli.CodeActToolbox, failure, fail)
+    with pytest.raises(RuntimeError, match=f"{failure} failed"):
+        cli.main()
+    report, events = load(out)
+    assert events[-1]["status"] == "crashed"
+    assert len(report["alerts"]) == 18
+    first = report["alerts"][0]
+    assert first["label"] == 1
+    if failure == "review":
+        assert first["remediation"]["status"] == "rejected"
+        assert all(value is None for value in first["remediation"]["checks"].values())
+        assert "review failed" in first["remediation"]["error"]
+        assert all(row["status"] == "error" for row in report["alerts"][1:])
+    else:
+        assert all(row["status"] == "classified" for row in report["alerts"])

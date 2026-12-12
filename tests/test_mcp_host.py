@@ -36,6 +36,8 @@ def run(tmp_path_factory):
                 "bad_args": ("read_file", {"path": "x.py", "colour": "red"}),
                 "bad_json": ("read_file", None),
                 "server": ("read_file", {"path": "testcode/BenchmarkTest00012.py"}),
+                "foreign_callers": ("callers", {"name": "g"}),
+                "foreign_callees": ("callees", {"name": "g"}),
                 "answer_key": ("read_file", {"path": "expectedresults-0.1.csv"}),
                 "ok": ("read_file", {"path": "testcode/BenchmarkTest00011.py"}),
             }
@@ -67,7 +69,7 @@ def test_dispatcher_refuses_before_the_server(run, key):
     assert result["refused_by"] == "dispatcher" and result["via"] == "mcp"
 
 
-@pytest.mark.parametrize("key", ["server", "answer_key"])
+@pytest.mark.parametrize("key", ["server", "answer_key", "foreign_callers", "foreign_callees"])
 def test_server_refusals_are_marked_server(run, key):
     _, observations, events = run
     result = [e for e in events if e["kind"] == "tool_result"][list(observations).index(key)]

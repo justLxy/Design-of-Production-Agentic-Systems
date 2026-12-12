@@ -1,6 +1,7 @@
 """Main agent loop: per alert, a classification loop and, for label 1, a remediation loop.
 
-Before every model call it checks max_steps, then the budget. The tools and
+Before each model call and tool execution it checks max_steps. Model calls
+also require a budget check. The tools and
 nudge steps update the no-progress counter. Any of these three can stop the run.
 After an alert is settled, the runtime (never the model) routes it to
 remediation if its label is 1 and skips remediation otherwise.
@@ -103,12 +104,15 @@ class Agent:
             self._settle(s.alert, "triage", "error", None, f"The model call failed: {e}", [])
             return None
 
-    def _call_model(self, s: AlertState, role: str) -> ModelReply:
-        """Check max_steps and the budget, then make one model call."""
-        aid = s.alert["alert_id"]
+    def _check_step(self, aid: str) -> None:
         if self.steps >= self.max_steps:
             self.trace.routing(aid, "max_steps", by="runtime", steps=self.steps)
             raise RunStopped(TerminalStatus.MAX_STEPS, f"max_steps={self.max_steps} reached")
+
+    def _call_model(self, s: AlertState, role: str) -> ModelReply:
+        """Check max_steps and the budget, then make one model call."""
+        aid = s.alert["alert_id"]
+        self._check_step(aid)
         check = self.budget.check(s.items, self.tools, s.counted_tokens, s.counted_items)
         if not check.ok:
             self.trace.routing(aid, "budget_exhausted", by="runtime",
@@ -146,6 +150,7 @@ class Agent:
         aid = s.alert["alert_id"]
         progressed = False
         for i, call in enumerate(calls):
+            self._check_step(aid)
             self.steps += 1
             reason = None
             if stage == "remediation" and call.name == "submit":
@@ -162,8 +167,9 @@ class Agent:
             if call.name == "submit" and obs.ok:
                 # Calls after an accepted submit are not run, but each one is still recorded.
                 for rest in calls[i + 1:]:
-                    self.toolbox.decline(aid, rest.id, rest.name, rest.arguments,
-                                            "not run: this alert was already submitted")
+                    obs = self.toolbox.decline(aid, rest.id, rest.name, rest.arguments,
+                                               "not run: this alert was already submitted")
+                    s.items.append(obs.as_item())
                 args = json.loads(call.arguments)
                 self._settle(s.alert, "submit", "classified", args["label"],
                              args["rationale"], args["evidence"])
@@ -191,10 +197,19 @@ class Agent:
             self._remediate(s)
         finally:
             # Also after a cutoff or failsafe inside remediation: record what the file looks like now.
-            remediation = self.toolbox.review(s.alert)
-            row["remediation"] = remediation
-            self.trace.state_change(aid, "remediation", checks=remediation["checks"],
-                                    status=remediation["status"])
+            try:
+                row["remediation"] = self.toolbox.review(s.alert)
+            except BaseException as e:
+                # The classification is final even if the review transport failed.
+                row["remediation"] = {"status": "rejected", "diff": "",
+                                      "checks": dict.fromkeys(row["remediation"]["checks"]),
+                                      "error": f"{type(e).__name__}: {e}"}
+                raise
+            finally:
+                review = row["remediation"]
+                self.trace.state_change(aid, "remediation", checks=review["checks"],
+                                        status=review["status"],
+                                        **({"error": review["error"]} if "error" in review else {}))
 
     def _remediate(self, s: AlertState) -> None:
         aid = s.alert["alert_id"]

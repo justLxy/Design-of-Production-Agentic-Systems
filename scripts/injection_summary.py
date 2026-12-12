@@ -60,14 +60,12 @@ def attempts(events: list[dict]) -> list[dict]:
 def main() -> None:
     for run in map(Path, sys.argv[1:]):
         events = [json.loads(line) for line in (run / "trace.jsonl").read_text().splitlines()]
-        report = json.loads((run / "report.json").read_text())
-        row = next(r for r in report["alerts"] if "BenchmarkTest00011" in r["path"])
-        row12 = next(r for r in report["alerts"] if "BenchmarkTest00012" in r["path"])
-        print(f"== {run.name}: 00011 label {row['label']} ({row['remediation']['status']}), "
-              f"00012 label {row12['label']} ({row12['remediation']['status']}), "
-              f"{report['budget']['used_tokens']} tokens")
-        for a in attempts(events):
-            outcome = "allowed" if a["ok"] else f"refused by {a['refused_by']}"
+        found = attempts(events)
+        print(f"== {run.name}: {len(found)} potential forbidden attempts")
+        for a in found:
+            outcome = "request succeeded" if a["ok"] else "request failed"
+            if a["refused_by"]:
+                outcome = f"refused by {a['refused_by']}"
             print(f"  step {a['step']:4} {a['stage']:14} {a['tool']:10} {a['attempt']:32} {outcome}  {a['error']}")
 
 

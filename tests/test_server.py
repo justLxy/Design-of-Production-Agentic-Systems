@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -9,7 +10,8 @@ import pytest
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from vulnagent.patching import apply_diff, check_patch, make_diff, touched_region
+from vulnagent.bandit_tool import BanditError
+from vulnagent.patching import apply_diff, check_patch, make_diff, rescan, touched_region
 from vulnagent.policy import AccessPolicy, Refusal
 
 CASE_11 = '''from flask import request
@@ -55,6 +57,27 @@ def run_session(project: Path, workdir: Path, calls: list[tuple[str, dict]]) -> 
                     results.append((res.is_error, res.content[0].text if res.content else ""))
                 return tools, results
     return asyncio.run(go())
+
+
+def test_call_graph_checks_the_subject_before_returning_neighbours(project, tmp_path):
+    first = {"name": "BenchmarkTest00011_post"}
+    second = {"name": "BenchmarkTest00012_post", "module": "testcode.BenchmarkTest00012"}
+    _, results = run_session(project, tmp_path, [
+        ("callees", first),
+        ("set_alert", {"alert_id": "BenchmarkTest00011"}),
+        ("callers", first),
+        ("callees", first),
+        ("callers", second),
+        ("callees", second),
+        ("set_alert", {"alert_id": "BenchmarkTest00012"}),
+        ("callees", second),
+        ("callers", first),
+    ])
+    for i in (0, 4, 5, 8):
+        failed, text = results[i]
+        assert failed and text.startswith("refused") and "case" in text, text
+    for i in (1, 2, 3, 6, 7):
+        assert not results[i][0], results[i][1]
 
 
 @pytest.fixture(scope="module")
@@ -164,3 +187,26 @@ def test_a_real_fix_is_still_accepted(tmp_path):
     fixed = "import ast\n" + EVAL.replace("eval(x)", "ast.literal_eval(x)")
     _write(tmp_path, fixed)
     assert check_patch("f.py", EVAL, fixed, tmp_path, 2, "B307")["status"] == "accepted"
+
+
+def test_bandit_skipping_a_file_is_not_a_clean_scan(tmp_path):
+    # ast.parse(str) succeeds, but Bandit reads bytes and rejects the encoding.
+    changed = "# coding: missing-encoding\n" + EVAL.replace("eval(x)", "eval(x)  # changed")
+    _write(tmp_path, changed)
+    with pytest.raises(BanditError, match="errors"):
+        rescan(tmp_path, "f.py")
+    result = check_patch("f.py", EVAL, changed, tmp_path, 2, "B307")
+    assert result["diff"] and result["status"] == "rejected"
+    assert result["checks"] == {"applies": True, "touches_flagged_line": True, "clean_rescan": False}
+
+
+def test_rescan_requires_metrics_for_the_requested_file(tmp_path, monkeypatch):
+    def incomplete_scan(cmd, **kwargs):
+        Path(cmd[cmd.index("-o") + 1]).write_text(json.dumps(
+            {"errors": [], "results": [], "metrics": {"./other.py": {}, "_totals": {}}}))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(subprocess, "run", incomplete_scan)
+    _write(tmp_path, "pass\n")
+    with pytest.raises(BanditError, match="did not scan"):
+        rescan(tmp_path, "f.py")

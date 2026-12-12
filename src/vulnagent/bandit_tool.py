@@ -28,7 +28,7 @@ def expand_paths(input_dir: Path, patterns: list[str]) -> list[str]:
 def build_command(scan: dict, paths: list[str], out_file: Path) -> list[str]:
     """Translate a [scan] block into a Bandit command line."""
     cmd = [
-        sys.executable, "-m", "bandit",
+        sys.executable, "-I", "-m", "bandit",
         "-q", "-r",
         "--severity-level", scan["min_severity"].lower(),
         "-f", "json", "-o", str(out_file),
@@ -65,19 +65,23 @@ def parse_results(data: dict) -> list[dict]:
     return alerts
 
 
-def run_bandit(input_dir: Path, scan: dict) -> list[dict]:
+def run_bandit(input_dir: Path, scan: dict, *, single_file: str | None = None) -> list[dict]:
     """Run Bandit from the target root and return the parsed alerts."""
     installed = version("bandit")
     if installed != scan["bandit_version"]:
         raise BanditError(f"bandit {installed} installed, {scan['bandit_version']} required")
 
-    paths = expand_paths(input_dir, scan["paths"])
+    # A rescan names one literal file, even if its name contains glob characters.
+    paths = [single_file] if single_file is not None else expand_paths(input_dir, scan["paths"])
 
     # Write the JSON report to a temp dir
     with tempfile.TemporaryDirectory() as tmp:
         out_file = Path(tmp) / "bandit.json"
         cmd = build_command(scan, paths, out_file)
-        proc = subprocess.run(cmd, cwd=input_dir, capture_output=True, text=True)
+        try:
+            proc = subprocess.run(cmd, cwd=input_dir, capture_output=True, text=True)
+        except OSError as e:
+            raise BanditError(f"could not launch bandit: {e}") from e
         if proc.returncode not in (0, 1):
             raise BanditError(f"bandit exited {proc.returncode}: {proc.stderr.strip()}")
         try:
@@ -85,4 +89,13 @@ def run_bandit(input_dir: Path, scan: dict) -> list[dict]:
         except (OSError, json.JSONDecodeError) as e:
             raise BanditError(f"could not read bandit output: {e}") from e
 
+    # Bandit can return 0 with an empty results list after skipping a file.
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise BanditError("invalid Bandit report")
+    if data.get("errors") != []:
+        raise BanditError(f"missing or nonempty Bandit errors list: {data.get('errors')}")
+    if single_file is not None:
+        metrics = data.get("metrics")
+        if not isinstance(metrics, dict) or not ({single_file, f"./{single_file}"} & metrics.keys()):
+            raise BanditError(f"Bandit did not scan {single_file}")
     return parse_results(data)

@@ -93,7 +93,7 @@ class AccessPolicy:
 
     def readable(self, path: str) -> bool:
         try:
-            self.check(path)
-        except Refusal:
+            self.resolve(path)
+        except PathEscapeError:
             return False
         return True

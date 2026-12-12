@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from vulnagent.bandit_tool import run_bandit
+from vulnagent.bandit_tool import BanditError, run_bandit
 
 HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 NO_NEWLINE = "\\ No newline at end of file"
@@ -98,7 +98,7 @@ def rescan(root: Path, rel_path: str) -> list[dict]:
             "ignore_nosec": True}
     return [{"test_id": a["test_id"], "line": a["line"], "severity": a["severity"],
              "confidence": a["confidence"], "issue_text": a["issue_text"]}
-            for a in run_bandit(root, scan)]
+            for a in run_bandit(root, scan, single_file=rel_path)]
 
 
 def parses(source: str) -> bool:
@@ -123,8 +123,13 @@ def check_patch(path: str, original: str, current: str, scan_root: Path,
         clean = False  # Bandit skips a file it cannot parse, so its silence would mean nothing
     else:
         start, end = region
-        clean = not any(a["test_id"] == test_id and start <= a["line"] <= end
-                        for a in rescan(scan_root, path))
+        try:
+            findings = rescan(scan_root, path)
+        except BanditError:
+            clean = False
+        else:
+            clean = not any(a["test_id"] == test_id and start <= a["line"] <= end
+                            for a in findings)
     checks = {"applies": apply_diff(diff, original) == current,
               "touches_flagged_line": region is not None,
               "clean_rescan": clean}

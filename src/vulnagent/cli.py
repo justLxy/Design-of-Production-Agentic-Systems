@@ -1,6 +1,7 @@
 """Command line: vulnagent --input <checkout> --output <dir> --config <config.toml>."""
 
 import argparse
+from contextlib import closing
 import time
 from pathlib import Path
 import shutil
@@ -71,26 +72,24 @@ def main() -> None:
     trace = Trace(args.output / "trace.jsonl", f"{args.input.resolve().name}-{int(time.time())}")
 
     agent: Agent | None = None
-    toolbox = None
     alerts: list[dict] = []
     status = TerminalStatus.CRASHED  # replaced only if agent.run() returns
     try:
         model = cfg["model"]
         client = ModelClient(model["provider"], model["name"], cfg["budget"]["output_allowance"],
                              model.get("reasoning_effort"))
-        toolbox = make_toolbox(cfg, args.input, trace)
-        # create the agent before Bandit runs, so a later crash can still settle every alert
-        agent = Agent(cfg, toolbox, trace, client)
-        alerts = agent.alerts = discover(args.input, cfg["scan"], trace)
-        status = agent.run(alerts)
+        with closing(make_toolbox(cfg, args.input, trace)) as toolbox:
+            # Create the agent before discovery so a later crash can settle every alert.
+            agent = Agent(cfg, toolbox, trace, client)
+            alerts = agent.alerts = discover(args.input, cfg["scan"], trace)
+            status = agent.run(alerts)
     except BaseException as e:
+        status = TerminalStatus.CRASHED
         if agent is not None:
             agent.settle_remaining("error", f"Not classified: the run crashed ({type(e).__name__}: {e}).",
                                    node="crash")
         raise
     finally:
-        if toolbox is not None:
-            toolbox.close()
         # always write the terminal event and report.json, also after a crash
         trace.terminal(status)
         commit = image_commit() or cfg.get("target", {}).get("commit") or target_commit(args.input)

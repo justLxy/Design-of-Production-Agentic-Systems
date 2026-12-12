@@ -159,6 +159,17 @@ def test_max_steps_stops_the_run(tmp_path):
     assert {r["status"] for r in rows.values()} == {"error"}
 
 
+@pytest.mark.parametrize("limit", [1, 2, 3])
+def test_step_limit_also_applies_inside_a_batch(tmp_path, limit):
+    status, rows, events, model = run(tmp_path, [
+        reply(tool("list_dir"), tool("read_file", path=P11), submit(P11)),
+    ], alerts=[A11], max_steps=limit)
+    assert status is TerminalStatus.MAX_STEPS
+    assert rows[A11["alert_id"]]["status"] == "error"
+    assert model.calls + sum(e["kind"] == "tool_request" for e in events) == limit
+    assert ("max_steps", "runtime") in decisions(events)
+
+
 def test_repeating_the_same_request_is_no_progress(tmp_path):
     status, rows, events, _ = run(tmp_path, [reply(tool("list_dir")) for _ in range(4)])
     assert status is TerminalStatus.NO_PROGRESS

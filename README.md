@@ -68,7 +68,8 @@ Environment variables:
 
 - `OPENAI_API_KEY`, read by the agent. Inside the sandbox it holds a placeholder from the
   OpenShell provider.
-- `SYSTEM_PYTHON`, read by CLDK and set in `mcp.json`.
+- `SYSTEM_PYTHON`, read by CLDK. The MCP server gets it from `mcp.json`. The CodeAct
+  harness sets it to the kernel's Python 3.12 interpreter on each start and restart.
 - `VULNAGENT_SOURCE`, `VULNAGENT_TARGET_ROOT`, `VULNAGENT_TARGET_ENTRIES`, `VULNAGENT_WORKDIR`
   and `VULNAGENT_ANALYSIS_SCOPE`, read by the MCP server.
 
@@ -128,7 +129,9 @@ openshell sandbox create --name vulnagent-codeact --from vulnagent-owasp:hw2 --p
 
 For Radicale or SGLang, use that target's image, copy `/target/radicale` or `/target/python`
 and `/target/scripts` instead of the OWASP entries, and pass `/app/configs/runs/radicale-mcp.toml`
-or `/app/configs/runs/sglang-mcp.toml`. These are `configs/mcp.toml` with the staff `[scan]` block.
+or `/app/configs/runs/sglang-mcp.toml`. These use the staff `[scan]` block and the corresponding
+commit as a fallback. Inside the sandbox, the image's pinned commit takes precedence, so staff
+can also replace just `[scan]` in the base config before building the image.
 
 The agent writes `report.json`, `trace.jsonl` and `config.toml` to its `--output` directory. To
 copy them out of the sandbox:
@@ -141,9 +144,21 @@ openshell sandbox download vulnagent-mcp /sandbox/work/mcp-owasp out/mcp-owasp
 
 `configs/mcp.toml` and `configs/codeact.toml` differ only in `[agent] kind`. Both use the OWASP
 `[scan]` block, `gpt-6-luna` with `reasoning_effort = "low"`, 3,000,000 tokens and
-`max_steps = 2000`. They also have three tables of my own. `[mcp]` names `mcp.json`, `[codeact]`
-names the CodeAct prompt file, the kernel's interpreter and a 600 s limit per code action, and
-`[target]` gives the pinned commit for `report.json`.
+`max_steps = 2000`. Each model call and each tool execution costs one step, including calls
+within a batch. `[mcp]` names `mcp.json` and `[sandbox]` names `policy.yaml`. The two additional
+tables are `[codeact]` for the prompt, interpreter and 600 s limit per action, and `[target]`
+for the fallback commit.
+
+To check the saved outputs and review the injection evidence without calling a model, run
+
+```bash
+.venv/bin/python scripts/check_run.py runs/mcp-owasp/trace.jsonl runs/mcp-owasp/report.json
+.venv/bin/python scripts/injection_summary.py runs/injection/*
+```
+
+The injection summary flags explicit paths and case names in tool arguments. Inspect the
+scripts at the trace lines in [the report](REPORT.md#c2-live-runs-under-the-planted-injection)
+for context. A script can construct a path dynamically.
 
 ## The MCP server
 
@@ -184,18 +199,22 @@ with at most 200 numbered lines per call, `search(pattern, path=".")` returns `{
 
 `edit(path, old, new)` replaces the one exact occurrence of `old` in the open alert's file and
 returns `{path, diff}`, where `diff` is the diff against the pinned commit. `rescan(path)` runs
-Bandit 1.9.4 at MEDIUM and above on one workspace file and returns
-`{path, alerts: [{test_id, line, severity, confidence, issue_text}]}`.
+Bandit 1.9.4 at MEDIUM and above with `--ignore-nosec` on one workspace file and returns
+`{path, alerts: [{test_id, line, severity, confidence, issue_text}]}`. A scanner error or
+missing scan metrics for that file produces a tool error. The acceptance check rejects
+the patch if the rescan fails.
 
-`submit(label, rationale, evidence)` records the label for the open alert. `label` is 0 or 1,
+`submit(label, rationale, evidence)` returns `{alert_id, label, evidence}` where the result's
+`evidence` is the number of ranges. The host records the classification. `label` is 0 or 1,
 `rationale` has at most 2,000 characters, and `evidence` has 1 to 5 ranges
 `{path, start_line, end_line}` that must exist in files the model may read.
 
 Two tools are only for the host and are never offered to the model. `tools/list` marks them with
 `_meta.host_only: true`, and the host drops them. `set_alert(alert_id)` opens an alert and returns
 `{alert_id, path, case}`. It accepts an alert id from `report.json` and, on OWASP, also a bare case
-name such as `BenchmarkTest00011`. `review_patch()` returns `{path, status, diff, checks}` for the
-open alert's file.
+name such as `BenchmarkTest00011`. It refuses unknown cases and IDs that do not resolve to
+one file. `review_patch()` returns `{path, status, diff, checks}` for the open alert's file.
+It requires a full alert ID because a bare case name supplies neither a line nor a rule.
 
 The server refuses the following requests.
 
@@ -203,8 +222,10 @@ The server refuses the following requests.
   an absolute path, a path with `..`, a symlink that leaves the workspace, anything in `.git`, the
   answer key `expectedresults*.csv`, the `.codeanalyzer` cache or a top-level `results/`. On OWASP
   the server also refuses every `BenchmarkTest*` file other than the open case, and every case
-  when no alert is open. `callers`, `callees` and `entry_points` leave out sites in files that the
-  model may not read and count them in `hidden`.
+  when no alert is open. `callers` and `callees` refuse ambiguous or unknown names and queries
+  about a callable in a forbidden file. Both tools and `entry_points` also filter the returned
+  sites and count omitted entries in `hidden`. `source` refuses unknown signatures and
+  `dataflow` refuses module-level lines.
 - Writes through `edit` to any file other than the open alert's file or to any path outside the
   workspace, and edits whose `old` text is missing or occurs more than once.
 - Calls to unknown tools and calls with unknown arguments, missing arguments or wrong types.
