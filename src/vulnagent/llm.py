@@ -1,11 +1,14 @@
-"""Client for the OpenAI Responses API."""
+"""Client for an OpenAI-compatible endpoint, through the Responses API."""
 
 from dataclasses import dataclass
 from typing import Any
 
-from openai import OpenAI
+from openai import OpenAI, Timeout
 
 REQUEST_TIMEOUT_S = 120
+# The NetworkPolicy allows one address of the endpoint, and DNS can return more than one.
+# A short connect timeout lets the client move on to the next address quickly.
+CONNECT_TIMEOUT_S = 5
 
 
 @dataclass(frozen=True)
@@ -47,13 +50,15 @@ def finish_reason_of(response: Any, tool_calls: list[ToolCall]) -> str:
 
 class ModelClient:
     def __init__(self, provider: str, model: str, output_allowance: int,
-                 reasoning_effort: str | None = None, client: Any = None):
-        if provider != "openai":
-            raise ValueError(f"unsupported provider {provider!r}; only 'openai' is implemented")
+                 reasoning_effort: str | None = None, client: Any = None,
+                 base_url: str | None = None, api_key: str | None = None):
+        if provider != "openai-compatible":
+            raise ValueError(f"unsupported provider {provider!r}; only 'openai-compatible' is implemented")
         self.model = model
         self.output_allowance = output_allowance
         self.reasoning_effort = reasoning_effort
-        self._client = client or OpenAI(timeout=REQUEST_TIMEOUT_S)
+        timeout = Timeout(REQUEST_TIMEOUT_S, connect=CONNECT_TIMEOUT_S)
+        self._client = client or OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
 
     def complete(self, items: list[dict], tools: list[dict]) -> ModelReply:
         """One model call. The output allowance is sent as max_output_tokens."""

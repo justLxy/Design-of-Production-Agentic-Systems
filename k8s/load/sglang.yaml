@@ -1,0 +1,36 @@
+# Copies the pinned SGLang source to the input PVC, without .git. It replaces the
+# target that the PVC held before, so run it before the SGLang runs.
+#   kubectl delete job load-inputs --ignore-not-found
+#   kubectl apply -f k8s/load/sglang.yaml
+#   kubectl wait --for=condition=complete job/load-inputs --timeout=20m
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-inputs
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: alpine/git:2.56.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              git init -q /tmp/src
+              cd /tmp/src
+              git fetch -q --depth 1 https://github.com/sgl-project/sglang bbe9c7eeb520b0a67e92d133dfc137a3688dc7f2
+              git -c advice.detachedHead=false checkout -q FETCH_HEAD
+              rm -rf .git
+              find /inputs -mindepth 1 -delete
+              cp -a . /inputs/
+              echo bbe9c7eeb520b0a67e92d133dfc137a3688dc7f2 > /inputs/.pinned-commit
+          volumeMounts:
+            - name: inputs
+              mountPath: /inputs
+      volumes:
+        - name: inputs
+          persistentVolumeClaim:
+            claimName: inputs

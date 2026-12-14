@@ -1,0 +1,37 @@
+# Copies the pinned OWASP BenchmarkPython source to the input PVC, without .git and
+# without the answer key. It replaces the target that the PVC held before, so run it
+# before the OWASP runs.
+#   kubectl delete job load-inputs --ignore-not-found
+#   kubectl apply -f k8s/load/owasp-benchmark-python.yaml
+#   kubectl wait --for=condition=complete job/load-inputs --timeout=20m
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-inputs
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: alpine/git:2.56.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              git init -q /tmp/src
+              cd /tmp/src
+              git fetch -q --depth 1 https://github.com/OWASP-Benchmark/BenchmarkPython f1291485808b66e20ddb6b01b10dc71b3df8c8ba
+              git -c advice.detachedHead=false checkout -q FETCH_HEAD
+              rm -rf .git expectedresults-0.1.csv
+              find /inputs -mindepth 1 -delete
+              cp -a . /inputs/
+              echo f1291485808b66e20ddb6b01b10dc71b3df8c8ba > /inputs/.pinned-commit
+          volumeMounts:
+            - name: inputs
+              mountPath: /inputs
+      volumes:
+        - name: inputs
+          persistentVolumeClaim:
+            claimName: inputs

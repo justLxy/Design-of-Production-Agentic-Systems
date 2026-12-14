@@ -1,7 +1,9 @@
 {
+  "run_id": "run-001",
+  "$comment": "Cut-down run: 3 rows, so scan.alert_count is 3. A real OWASP run has 297 rows.",
   "target": {"input": "targets/owasp-benchmark-python", "commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba"},
   "scan": {"bandit_version": "1.9.4", "min_severity": "MEDIUM", "alert_count": 3},
-  "budget": {"max_tokens": 20000, "used_tokens": 19480, "exhausted": true},
+  "budget": {"max_tokens": 300000, "used_tokens": 299480, "exhausted": true},
   "alerts": [
     {
       "alert_id": "owasp-BenchmarkTest00073-py-54-B307",

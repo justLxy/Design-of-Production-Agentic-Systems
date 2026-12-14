@@ -1,0 +1,83 @@
+# One run of the agent. scripts/start_run.sh writes the run's config and run ID into the
+# ConfigMap agent-config and applies this Job. The outputs go to /work/runs/<run id>.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agent
+spec:
+  backoffLimit: 20            # container restarts and Pod failures; each kill counts once
+  template:
+    metadata:
+      labels:
+        app: agent            # selects the agent-egress NetworkPolicy
+    spec:
+      restartPolicy: OnFailure  # a process kill restarts the container in the same Pod
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:17-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -U agent -d agent; do sleep 2; done"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: agent
+          image: vulnagent:hw3
+          imagePullPolicy: IfNotPresent
+          args: ["vulnagent", "--input", "/inputs", "--output", "/work/runs/$(RUN_ID)",
+                 "--config", "/config/config.toml"]
+          env:
+            - name: RUN_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: run_id
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-key
+                  key: OPENAI_API_KEY
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp
+              mountPath: /tmp
+            - name: inputs
+              mountPath: /inputs
+              readOnly: true
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: work
+        - name: tmp
+          emptyDir: {}
+        - name: inputs
+          persistentVolumeClaim:
+            claimName: inputs
+            readOnly: true
+        - name: config
+          configMap:
+            name: agent-config
+            optional: true    # lets the test Pod, which shares these volumes, start before any run

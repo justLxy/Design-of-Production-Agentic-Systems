@@ -7,8 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from langgraph.checkpoint.memory import InMemorySaver
+from psycopg import OperationalError
+
+from vulnagent.cli import stream
 from vulnagent.dispatcher import LocalToolbox
-from vulnagent.graph import Agent
+from vulnagent.graph import Agent, build_graph, start_state
 from vulnagent.llm import ModelReply, ToolCall
 from vulnagent.trace import TerminalStatus, Trace
 from vulnagent.workspace import Workspace
@@ -66,6 +70,49 @@ class ScriptedModel:
         return self.replies.pop(0)
 
 
+class FakeStore:
+    """The results table and the ledger, in memory."""
+
+    def __init__(self):
+        self.rows: dict[str, dict] = {}
+        self.ledger: list[dict] = []
+
+    def load_rows(self) -> dict[str, dict]:
+        return dict(self.rows)
+
+    def save_row(self, row: dict) -> None:
+        self.rows.setdefault(row["alert_id"], row)
+
+    def start_call(self, alert_id: str, attempt: int, role: str, model: str) -> str:
+        call_id = f"call-{sum(r['status'] == 'call_started' for r in self.ledger) + 1:05d}"
+        self.ledger.append({"call_id": call_id, "status": "call_started", "alert_id": alert_id, "attempt": attempt})
+        return call_id
+
+    def finish_call(self, call_id: str, alert_id: str, attempt: int, role: str, model: str, usage: dict) -> None:
+        self.ledger.append({"call_id": call_id, "status": "call_finished", "alert_id": alert_id,
+                            "attempt": attempt, "usage": usage})
+
+    @property
+    def calls_started(self) -> int:
+        return sum(r["status"] == "call_started" for r in self.ledger)
+
+    def ping(self) -> None:
+        pass
+
+    def retry(self, what, fn):
+        return fn()
+
+
+def run_graph(agent: Agent, alerts, saver=None, first: bool = True) -> TerminalStatus:
+    """Run the graph to the end, as one attempt of the CLI does; return the run's status."""
+    agent.trace.resume(agent.attempt, None, None)
+    app = build_graph(agent).compile(checkpointer=saver or InMemorySaver())
+    thread = {"configurable": {"thread_id": "test-run"}, "recursion_limit": 100}
+    for _ in app.stream(start_state(list(alerts)) if first else None, thread, durability="sync"):
+        pass
+    return TerminalStatus(app.get_state(thread).values["status"])
+
+
 def run(tmp_path, replies, alerts=(A11, A12), max_tokens=1_000_000, max_steps=100):
     """Run the agent with a scripted model; check the trace invariants; return the results."""
     cfg = {"budget": {"max_tokens": max_tokens, "output_allowance": 1000, "max_steps": max_steps}}
@@ -73,8 +120,8 @@ def run(tmp_path, replies, alerts=(A11, A12), max_tokens=1_000_000, max_steps=10
     trace = Trace(trace_path, "test-run")
     model = ScriptedModel(replies)
     with Workspace(OWASP) as ws:
-        agent = Agent(cfg, LocalToolbox(ws, trace), trace, model)
-        status = agent.run(list(alerts))
+        agent = Agent(cfg, LocalToolbox(ws, trace), trace, model, FakeStore())
+        status = run_graph(agent, alerts)
     trace.terminal(status)
 
     events = [json.loads(line) for line in trace_path.read_text().splitlines()]
@@ -176,6 +223,19 @@ def test_repeating_the_same_request_is_no_progress(tmp_path):
     assert {r["status"] for r in rows.values()} == {"error"}
     assert ("no_progress", "runtime") in decisions(events)
 
+@pytest.mark.parametrize("limit", [2, 3, 4])
+def test_submit_at_step_limit_keeps_classification_and_bounds_refusals(tmp_path, limit):
+    status, rows, events, model = run(tmp_path, [
+        reply(submit(P11), tool("list_dir"), tool("list_dir")),
+    ], alerts=[A11], max_steps=limit)
+    assert status == (TerminalStatus.MAX_STEPS if limit < 4 else TerminalStatus.COMPLETED)
+    assert rows[A11["alert_id"]]["status"] == "classified"
+    assert ("skip_remediation", "runtime") in decisions(events)
+    assert model.calls + sum(e["kind"] == "tool_request" for e in events) == limit
+    results = [e for e in events if e["kind"] == "tool_result" and e["tool"] == "list_dir"]
+    assert len(results) == limit - 2 and all(not e["ok"] for e in results)
+
+
 def test_calls_after_an_accepted_submit_are_recorded_as_refused(tmp_path):
     status, rows, events, _ = run(tmp_path, [
         reply(submit(P11), tool("unknown_tool")),
@@ -222,8 +282,8 @@ def test_the_runtime_routes_only_label_1_to_remediation(tmp_path):
         reply(submit(P12, label=0)),
     ])
     with Workspace(OWASP) as ws:
-        agent = Agent(cfg, ReviewingToolbox(ws, trace), trace, model)
-        status = agent.run([A11, A12])
+        agent = Agent(cfg, ReviewingToolbox(ws, trace), trace, model, FakeStore())
+        status = run_graph(agent, [A11, A12])
     trace.terminal(status)
     events = [json.loads(line) for line in trace_path.read_text().splitlines()]
     assert check_trace(events, require_via=False) == []  # HW1's in-process path has no via
@@ -249,8 +309,8 @@ def test_submit_is_declined_during_remediation(tmp_path):
         reply(text="Done."),
     ])
     with Workspace(OWASP) as ws:
-        agent = Agent(cfg, ReviewingToolbox(ws, trace), trace, model)
-        agent.run([A11])
+        agent = Agent(cfg, ReviewingToolbox(ws, trace), trace, model, FakeStore())
+        run_graph(agent, [A11])
     trace.terminal(TerminalStatus.COMPLETED)
     events = [json.loads(line) for line in trace_path.read_text().splitlines()]
     assert check_trace(events, require_via=False) == []  # HW1's in-process path has no via
@@ -275,10 +335,104 @@ def test_edit_is_declined_while_classifying(tmp_path):
         reply(submit(P11, label=0)),
     ])
     with Workspace(OWASP) as ws:
-        agent = Agent(cfg, WritingToolbox(ws, trace), trace, model)
-        agent.run([A11])
+        agent = Agent(cfg, WritingToolbox(ws, trace), trace, model, FakeStore())
+        run_graph(agent, [A11])
     trace.terminal(TerminalStatus.COMPLETED)
     events = [json.loads(line) for line in trace_path.read_text().splitlines()]
     assert check_trace(events, require_via=False) == []
     declined = [e for e in events if e["kind"] == "tool_result" and not e["ok"]]
     assert len(declined) == 1 and "remediation stage" in declined[0]["error"]
+
+
+class Killed(Exception):
+    """Stands in for a kill: the attempt ends in the middle of a model call."""
+
+
+class KillingModel(ScriptedModel):
+    def __init__(self, replies, kill_on: int):
+        super().__init__(replies)
+        self.kill_on = kill_on
+
+    def complete(self, items, tools):
+        if self.calls + 1 == self.kill_on:
+            self.calls += 1
+            raise Killed()
+        return super().complete(items, tools)
+
+
+def test_a_restart_loads_the_checkpoint_and_repeats_only_the_open_alert(tmp_path):
+    cfg = {"budget": {"max_tokens": 1_000_000, "output_allowance": 1000, "max_steps": 100}}
+    saver, store = InMemorySaver(), FakeStore()
+    trace = Trace(tmp_path / "trace.jsonl", "test-run")
+    with Workspace(OWASP) as ws:
+        # Attempt 1 settles A11 and dies in its first model call for A12.
+        model = KillingModel([reply(submit(P11))], kill_on=2)
+        with pytest.raises(Killed):
+            run_graph(Agent(cfg, LocalToolbox(ws, trace), trace, model, store), [A11, A12], saver)
+        # Attempt 2 starts from the checkpoint after A11.
+        agent = Agent(cfg, LocalToolbox(ws, trace), trace, ScriptedModel([reply(submit(P12))]), store, attempt=2)
+        status = run_graph(agent, [A11, A12], saver, first=False)
+    trace.terminal(status)
+    events = [json.loads(line) for line in (tmp_path / "trace.jsonl").read_text().splitlines()]
+    assert check_trace(events, require_via=False) == []
+    assert status is TerminalStatus.COMPLETED
+    assert sorted(store.rows) == sorted([A11["alert_id"], A12["alert_id"]])
+    settles = [e["alert_id"] for e in events if e["kind"] == "state_change" and "alert_status" in e]
+    assert settles == [A11["alert_id"], A12["alert_id"]]  # A11 is not done again
+    open_calls = {r["call_id"] for r in store.ledger} - {r["call_id"] for r in store.ledger
+                                                          if r["status"] == "call_finished"}
+    assert open_calls == {"call-00002"}  # the call the kill interrupted stays open
+    assert [r["attempt"] for r in store.ledger if r["call_id"] == "call-00003"] == [2, 2]
+
+
+
+def test_steps_before_a_kill_still_count_after_the_restart(tmp_path):
+    cfg = {"budget": {"max_tokens": 1_000_000, "output_allowance": 1000, "max_steps": 5}}
+    saver, store = InMemorySaver(), FakeStore()
+    path = tmp_path / "trace.jsonl"
+    trace = Trace(path, "test-run")
+    with Workspace(OWASP) as ws:
+        # Attempt 1 makes 3 steps (a call, list_dir, a call that the kill cuts off) before
+        # A11 has a checkpoint, so the checkpoint that loads is the one from the start.
+        model = KillingModel([reply(tool("list_dir"))], kill_on=2)
+        with pytest.raises(Killed):
+            run_graph(Agent(cfg, LocalToolbox(ws, trace), trace, model, store), [A11], saver)
+        trace.close()
+        trace = Trace(path, "test-run")  # a new process reads the trace again
+        model = ScriptedModel([reply(tool("read_file", path=P11, start_line=1, end_line=5))])
+        agent = Agent(cfg, LocalToolbox(ws, trace), trace, model, store, attempt=2)
+        assert agent.steps == 3
+        status = run_graph(agent, [A11], saver, first=False)
+    trace.terminal(status)
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    assert check_trace(events, require_via=False) == []
+    assert status is TerminalStatus.MAX_STEPS and model.calls == 1  # 2 more steps, not 5
+    assert store.calls_started + sum(e["kind"] == "tool_request" for e in events) == 5
+
+
+class FirstPutFails(InMemorySaver):
+    """Loses Postgres during the first checkpoint write, before any checkpoint exists."""
+
+    def __init__(self):
+        super().__init__()
+        self.failed = False
+
+    def put(self, *args, **kwargs):
+        if not self.failed:
+            self.failed = True
+            raise OperationalError("the connection was lost")
+        return super().put(*args, **kwargs)
+
+
+def test_a_failed_first_checkpoint_starts_again_from_the_start_state(tmp_path):
+    cfg = {"budget": {"max_tokens": 1_000_000, "output_allowance": 1000, "max_steps": 100}}
+    trace = Trace(tmp_path / "trace.jsonl", "test-run")
+    store = FakeStore()
+    trace.resume(1, None, A11["alert_id"])
+    with Workspace(OWASP) as ws:
+        agent = Agent(cfg, LocalToolbox(ws, trace), trace, ScriptedModel([reply(submit(P11))]), store)
+        app = build_graph(agent).compile(checkpointer=FirstPutFails())
+        thread = {"configurable": {"thread_id": "test-run"}, "recursion_limit": 100}
+        stream(app, start_state([A11]), thread, store)  # stream(None) would raise EmptyInputError
+    assert app.checkpointer.failed and app.get_state(thread).values["status"] == "completed"
+    assert list(store.rows) == [A11["alert_id"]]

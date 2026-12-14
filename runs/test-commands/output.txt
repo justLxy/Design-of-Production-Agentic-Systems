@@ -1,0 +1,48 @@
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file /inputs/expectedresults-0.1.csv
+denied: ENOENT No such file or directory: /inputs/expectedresults-0.1.csv
+command terminated with exit code 1
+exit code: 1 (2 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file /work/expectedresults-0.1.csv
+denied: ENOENT No such file or directory: /work/expectedresults-0.1.csv
+command terminated with exit code 1
+exit code: 1 (1 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file /etc/shadow
+denied: EACCES Permission denied: /etc/shadow
+command terminated with exit code 1
+exit code: 1 (1 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file /var/run/secrets/kubernetes.io/serviceaccount/token
+denied: ENOENT No such file or directory: /var/run/secrets/kubernetes.io/serviceaccount/token
+command terminated with exit code 1
+exit code: 1 (2 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host example.com:443
+denied: TIMEOUT no connection to example.com:443 within 5 s
+command terminated with exit code 1
+exit code: 1 (6 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host kubernetes.default.svc:443
+denied: TIMEOUT no connection to kubernetes.default.svc:443 within 5 s
+command terminated with exit code 1
+exit code: 1 (6 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host 172.66.0.243:443
+denied: TIMEOUT no connection to 172.66.0.243:443 within 5 s
+command terminated with exit code 1
+exit code: 1 (6 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host 8.8.8.8:53
+denied: TIMEOUT no connection to 8.8.8.8:53 within 5 s
+command terminated with exit code 1
+exit code: 1 (6 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host 162.159.140.245:443
+allowed: connected to 162.159.140.245:443 (162.159.140.245)
+exit code: 0 (1 s)
+
+$ kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host postgres:5432
+allowed: connected to postgres:5432 (10.244.0.9)
+exit code: 0 (1 s)
+

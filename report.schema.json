@@ -1,11 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/comse6998-019/hw2-tool-boundary/report.schema.json",
-  "title": "HW2 report.json",
-  "description": "One row per in-scope Bandit alert. Rules the schema cannot express, and graders check: len(alerts) == scan.alert_count; rows ordered by plain string comparison of path, then line as an integer, then test_id; budget.used_tokens is exactly the budget charge: input + output as the provider reported them, summed over every model_call event in trace.jsonl; cache_read and cache_write are recorded when reported and never charged. path and every evidence path are repository-relative POSIX paths with no leading ./ (strip the ./ Bandit prints for explicitly listed files). Extra fields are allowed. remediation.status is skipped for every alert labelled 0 or unsettled.",
+  "$id": "https://github.com/comse6998-019/hw3-deployement/report.schema.json",
+  "title": "HW3 report.json",
+  "description": "One row per in-scope Bandit alert. Rules the schema cannot express, and graders check: run_id is the same string as [run] id in config.toml; alert_id is unique across rows; len(alerts) == scan.alert_count after the max_alerts cap; rows ordered by plain string comparison of path, then line as an integer, then test_id; budget.used_tokens is exactly the budget charge: input + output as the provider reported them, summed over every model_call event in trace.jsonl; cache_read and cache_write are recorded when reported and never charged. path and every evidence path are repository-relative POSIX paths with no leading ./ (strip the ./ Bandit prints for explicitly listed files). Extra fields are allowed. The example report is a cut-down run with 3 rows, so its alert_count is 3. remediation.status is skipped for every alert labelled 0 or unsettled.",
   "type": "object",
-  "required": ["target", "scan", "budget", "alerts"],
+  "required": ["run_id", "target", "scan", "budget", "alerts"],
   "properties": {
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
     "target": {
       "type": "object",
       "required": ["input", "commit"],

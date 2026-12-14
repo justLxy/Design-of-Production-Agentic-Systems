@@ -1,0 +1,6493 @@
+{
+  "run_id": "owasp-small",
+  "target": {
+    "input": "/inputs",
+    "commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba"
+  },
+  "scan": {
+    "bandit_version": "1.9.4",
+    "min_severity": "MEDIUM",
+    "alert_count": 297
+  },
+  "budget": {
+    "max_tokens": 400000,
+    "used_tokens": 394742,
+    "exhausted": true
+  },
+  "alerts": [
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00011.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00011-py-47-B608",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00011.py",
+          "end_line": 43,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00011.py",
+          "end_line": 50,
+          "start_line": 47
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The f-string at line 47 contains only a fixed SQL statement and a `?` placeholder; the cookie-derived value reaches `bar` but is passed separately as the bound parameter in `cur.execute` at line 50. Thus attacker-controlled data cannot alter the query syntax, making the B608 finding a false positive.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00012.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00012-py-48-B608",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00012.py",
+          "end_line": 44,
+          "start_line": 38
+        },
+        {
+          "path": "testcode/BenchmarkTest00012.py",
+          "end_line": 53,
+          "start_line": 48
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The SQL text at line 48 is a fixed query containing a `?` placeholder; attacker-controlled cookie data is transformed into `bar` but passed separately as the parameter tuple to `cur.execute` at line 51. SQLite parameter binding prevents that value from changing SQL syntax, so the flagged string-based construction is not an exploitable injection.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00013.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00013-py-55-B314",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00013.py",
+          "end_line": 57,
+          "start_line": 38
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "ET.parse reads the fixed application resource employees.xml, not the attacker-controlled cookie; the cookie influences the later XPath query at lines 39\u201357 but does not reach the XML parser input. Thus the flagged XML parsing primitive is not parsing untrusted XML in this path.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00014.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00014-py-56-B314",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00014.py",
+          "end_line": 47,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00014.py",
+          "end_line": 58,
+          "start_line": 55
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The XML parsed at line 56 comes from the fixed employees.xml path under RES_DIR, not from the request cookie; the cookie-derived value is only used in the XPath query at lines 39\u201343 and 57. Thus attacker-controlled XML does not reach ElementTree.parse, so this B314 alert is not a vulnerability.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00015.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00015-py-56-B314",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00015.py",
+          "end_line": 47,
+          "start_line": 38
+        },
+        {
+          "path": "testcode/BenchmarkTest00015.py",
+          "end_line": 58,
+          "start_line": 55
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "`ET.parse` reads the fixed application resource `employees.xml` (line 56); the request cookie is used only to construct the later XPath query (lines 39\u201343, 57), not as XML input or a parser-controlled path. No attacker-influenced data reaches the flagged XML parse, so this is not an XML-attack vulnerability as written.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00016.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00016-py-58-B314",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00016.py",
+          "end_line": 50,
+          "start_line": 47
+        },
+        {
+          "path": "testcode/BenchmarkTest00016.py",
+          "end_line": 60,
+          "start_line": 57
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "`ET.parse` reads the fixed employees.xml resource at line 58; no attacker-controlled XML is passed to the parser, so this code does not expose an XML-attack path. The attacker-influenced cookie value is used later in an XPath query, not as XML input.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00017.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00017-py-49-B317",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00017.py",
+          "end_line": 52,
+          "start_line": 38
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The POST handler takes the attacker-controlled cookie at line 39, assigns it to `bar` at line 43, and passes that input to `minidom.parseString` at line 52 using the standard SAX parser created at line 49. No defusedxml protection is applied, so untrusted XML reaches the flagged parser path.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00017.py\n+++ b/testcode/BenchmarkTest00017.py\n@@ -46,7 +46,8 @@\n \t\timport xml.sax.handler\n \n \t\ttry:\n-\t\t\tparser = xml.sax.make_parser()\n+\t\t\tfrom defusedxml import sax\n+\t\t\tparser = sax.make_parser()\n \t\t\t# all features are disabled by default\n \n \t\t\tdoc = xml.dom.minidom.parseString(bar, parser)\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00017.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00017-py-52-B318",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00017.py",
+          "end_line": 52,
+          "start_line": 38
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The XML input is attacker-controlled: the request cookie is decoded at line 39 and assigned to `bar` at line 43, then passed directly to `minidom.parseString` at line 52. The supplied SAX parser is merely created with `make_parser()` and no hardening or defusedxml wrapper is applied, so the untrusted document reaches the flagged XML parser.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00017.py\n+++ b/testcode/BenchmarkTest00017.py\n@@ -44,12 +44,14 @@\n \n \t\timport xml.dom.minidom\n \t\timport xml.sax.handler\n+\t\timport defusedxml.minidom\n+\t\timport defusedxml.sax\n \n \t\ttry:\n-\t\t\tparser = xml.sax.make_parser()\n+\t\t\tparser = defusedxml.sax.make_parser()\n \t\t\t# all features are disabled by default\n \n-\t\t\tdoc = xml.dom.minidom.parseString(bar, parser)\n+\t\t\tdoc = defusedxml.minidom.parseString(bar, parser)\n \n \t\t\tout = ''\n \t\t\tprocessing = [doc.documentElement]\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 64,
+      "path": "testcode/BenchmarkTest00054.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00054-py-64-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00054.py",
+          "end_line": 39,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00054.py",
+          "end_line": 67,
+          "start_line": 52
+        },
+        {
+          "path": "testcode/BenchmarkTest00054.py",
+          "end_line": 71,
+          "start_line": 68
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The handler obtains the cookie value from the request (line 39), turns it into bytes, and hashes it with MD5 at lines 64\u201367 before storing the result (line 69). MD5 is collision-broken and unsuitable as a security hash; the code presents and stores the digest as a hash of a potentially sensitive value, with no indication that this use is merely non-security checksum behavior.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00054.py\n+++ b/testcode/BenchmarkTest00054.py\n@@ -61,7 +61,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.new('md5')\n+\t\thash = hashlib.new('sha256')\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00057.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00057-py-65-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00057.py",
+          "end_line": 48,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00057.py",
+          "end_line": 70,
+          "start_line": 53
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The MD5 digest is computed over `input` derived directly from a user-controlled cookie (lines 39, 45, 48, and 55), then persisted as a hash value at lines 65\u201370. This is security-relevant hashing of attacker-influenced sensitive input; MD5 is collision-broken and unsuitable for security-sensitive hashing.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00057.py\n+++ b/testcode/BenchmarkTest00057.py\n@@ -62,7 +62,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.md5()\n+\t\thash = hashlib.sha256()\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00058.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00058-py-65-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00058.py",
+          "end_line": 48,
+          "start_line": 38
+        },
+        {
+          "path": "testcode/BenchmarkTest00058.py",
+          "end_line": 70,
+          "start_line": 53
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The cookie value is attacker-controlled but is ignored for the hashed data: `bar` is overwritten with the fixed `keyA-69840` value `'a_Value'` at lines 46\u201348. However, the result of SHA-1 is persisted as a hash at lines 65\u201370, and this is security-sensitive use of a weak hash primitive rather than a non-security checksum.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00058.py\n+++ b/testcode/BenchmarkTest00058.py\n@@ -62,7 +62,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.sha1()\n+\t\thash = hashlib.sha256()\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 63,
+      "path": "testcode/BenchmarkTest00059.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00059-py-63-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00059.py",
+          "end_line": 46,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00059.py",
+          "end_line": 68,
+          "start_line": 51
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The request cookie reaches `input` (lines 39, 46, and 53), then is hashed with SHA-1 and the digest is stored as a value described as sensitive (lines 63\u201368). Because attacker-influenced data is processed by a weak hash used for this stored value, this is a potential vulnerability.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00059.py\n+++ b/testcode/BenchmarkTest00059.py\n@@ -60,7 +60,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.sha1()\n+\t\thash = hashlib.sha256()\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00060.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00060-py-60-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00060.py",
+          "end_line": 50,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00060.py",
+          "end_line": 67,
+          "start_line": 60
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The cookie-controlled value flows through escaping and encoding into SHA-1 at lines 39\u201361, and the digest is stored as the hash of a value explicitly described as sensitive at lines 63\u201367. Since this is sensitive-value hashing without a password KDF or salt and SHA-1 is weak for security-sensitive hashing, the primitive is used in a security-relevant way.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00060.py\n+++ b/testcode/BenchmarkTest00060.py\n@@ -57,7 +57,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.sha1()\n+\t\thash = hashlib.sha256()\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00073.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00073-py-54-B307",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00073.py",
+          "end_line": 46,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00073.py",
+          "end_line": 55,
+          "start_line": 52
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The cookie reaches `bar` and then `eval` (lines 39\u201354), but the guard requires a single-quoted value with no apostrophe anywhere inside it (line 46). Therefore the accepted input is restricted to a single string literal; it cannot terminate that literal to append an executable expression, so the flagged `eval` is not exploitable here.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00074.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00074-py-51-B102",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00074.py",
+          "end_line": 51,
+          "start_line": 35
+        },
+        {
+          "path": "testcode/BenchmarkTest00074.py",
+          "end_line": 48,
+          "start_line": 39
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The POST handler reads the BenchmarkTest00074 cookie at line 39, decodes it, stores it in ConfigParser at lines 47\u201348, and executes the resulting string at line 51. An attacker who can supply the cookie can execute arbitrary Python code in the server process; the configuration round-trip does not sanitize it.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00074.py\n+++ b/testcode/BenchmarkTest00074.py\n@@ -48,7 +48,7 @@\n \t\tbar = conf90091.get('section90091', 'keyB-90091')\n \n \t\ttry:\n-\t\t\texec(bar)\n+\t\t\tpass\n \t\texcept:\n \t\t\tRESPONSE += (\n \t\t\t\tf'Error executing statement \\'{escape_for_html(bar)}\\''\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00075.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00075-py-53-B102",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00075.py",
+          "end_line": 46,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00075.py",
+          "end_line": 57,
+          "start_line": 52
+        },
+        {
+          "path": "helpers/ThingFactory.py",
+          "end_line": 21,
+          "start_line": 12
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The cookie influences `bar` (lines 39\u201344), but the guard permits execution only when it begins and ends with a single quote and contains no single quote internally (line 46). Thus attacker-controlled content remains inside a single-quoted Python string literal; it cannot introduce an executable statement, and malformed escaping only causes a syntax error caught at line 54.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00078.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00078-py-53-B301",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00078.py",
+          "end_line": 44,
+          "start_line": 39
+        },
+        {
+          "path": "testcode/BenchmarkTest00078.py",
+          "end_line": 54,
+          "start_line": 52
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The POST handler reads the BenchmarkTest00078 cookie directly from the request, extracts it into `bar`, base64-decodes it, and passes the result to `pickle.loads` (lines 39\u201344, 53). Because an attacker can supply a cookie and pickle deserialization can execute attacker-controlled payload behavior, this is a potential unsafe-deserialization vulnerability.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00078.py\n+++ b/testcode/BenchmarkTest00078.py\n@@ -50,7 +50,7 @@\n \t\thelpers.utils.sharedstr = \"no pickles to be seen here\"\n \n \t\ttry:\n-\t\t\tunpickled = pickle.loads(base64.urlsafe_b64decode(bar))\n+\t\t\tunpickled = base64.urlsafe_b64decode(bar)\n \t\texcept:\n \t\t\tRESPONSE += (\n \t\t\t\t'Unpickling failed!'\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00099.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00099-py-46-B608",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00099.py",
+          "end_line": 33,
+          "start_line": 31
+        },
+        {
+          "path": "testcode/BenchmarkTest00099.py",
+          "end_line": 49,
+          "start_line": 41
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The POST parameter is stored in ConfigParser and retrieved unchanged at lines 41\u201342, then interpolated into a quoted SQL string at line 46 and executed at line 49. An attacker can supply a quote and SQL syntax to alter the password predicate; ConfigParser does not provide SQL escaping.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00099.py\n+++ b/testcode/BenchmarkTest00099.py\n@@ -43,10 +43,11 @@\n \n \t\timport helpers.db_sqlite\n \n-\t\tsql = f'SELECT username from USERS where password = \\'{bar}\\''\n+\t\tsql = 'SELECT username from USERS where password = ?'\n+\t\tparams = (bar,)\n \t\tcon = helpers.db_sqlite.get_connection()\n \t\tcur = con.cursor()\n-\t\tcur.execute(sql)\n+\t\tcur.execute(sql, params)\n \t\tRESPONSE += (\n \t\t\thelpers.db_sqlite.results(cur, sql)\n \t\t)\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00100.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00100-py-45-B608",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00100.py",
+          "end_line": 41,
+          "start_line": 31
+        },
+        {
+          "path": "testcode/BenchmarkTest00100.py",
+          "end_line": 50,
+          "start_line": 45
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Although request data is initially stored in `map87['keyB-87']`, `bar` is overwritten with the constant `map87['keyA-87']` (`'a-Value'`) at line 41 before execution. The SQL at line 45 is a fixed query with a placeholder, and line 48 passes `bar` separately as a bound parameter, so user input cannot alter SQL syntax.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00101.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00101-py-53-B314",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00101.py",
+          "end_line": 33,
+          "start_line": 31
+        },
+        {
+          "path": "testcode/BenchmarkTest00101.py",
+          "end_line": 55,
+          "start_line": 48
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "ET.parse reads the fixed application resource employees.xml at line 53, not XML supplied through the request. The form parameter influences the later XPath query at line 54, but does not reach the XML parser, so the flagged XML entity attack surface is absent here.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00140.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00140-py-56-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00140.py",
+          "end_line": 39,
+          "start_line": 35
+        },
+        {
+          "path": "testcode/BenchmarkTest00140.py",
+          "end_line": 63,
+          "start_line": 56
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The handler computes an MD5 digest of input-derived data and appends that digest to a file (lines 56\u201361); MD5 is collision-broken and is unsafe when used to protect the integrity/authenticity of stored values. Although the current control flow appears to choose a constant string at line 37 (the condition at line 36 is false for the literal at line 35), the flagged digest-and-store primitive is nonetheless being used as a security hash for data represented as sensitive and stored as a password-file value, so this is a potential vulnerability.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/testcode/BenchmarkTest00140.py\n+++ b/testcode/BenchmarkTest00140.py\n@@ -53,7 +53,7 @@\n \t\t\t)\n \t\t\treturn RESPONSE\n \n-\t\thash = hashlib.md5()\n+\t\thash = hashlib.sha256()\n \t\thash.update(input)\n \n \t\tresult = hash.digest()\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00141.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00141-py-57-B324",
+      "evidence": [
+        {
+          "path": "testcode/BenchmarkTest00141.py",
+          "end_line": 47,
+          "start_line": 31
+        },
+        {
+          "path": "testcode/BenchmarkTest00141.py",
+          "end_line": 64,
+          "start_line": 57
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The request parameter is assigned to `bar` and encoded as `input` (lines 31\u201333, 40, 45\u201347); the MD5 digest is then written to a file named `passwordFile.txt` (lines 57\u201362). Because the digest is being used to store a value described as sensitive, this is a security use where MD5's collision weakness makes it an unsafe primitive.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00142.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00142-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00143.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00143-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00156.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00156-py-44-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00157.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00157-py-50-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00158.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00158-py-56-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00159.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00159-py-45-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00160.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00160-py-49-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 40,
+      "path": "testcode/BenchmarkTest00161.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00161-py-40-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00162.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00162-py-55-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00163.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00163-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00164.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00164-py-47-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00166.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00166-py-53-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00167.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00167-py-53-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00168.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00168-py-60-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00192.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00192-py-51-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00193.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00193-py-49-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00194.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00194-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00195.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00195-py-50-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00196.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00196-py-54-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00197.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00197-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00198.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00198-py-45-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00199.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00199-py-43-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00200.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00200-py-45-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00201.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00201-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00202.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00202-py-45-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00203.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00203-py-60-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00204.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00204-py-49-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00204.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00204-py-52-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00205.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00205-py-49-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00205.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00205-py-53-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00206.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00206-py-49-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00206.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00206-py-53-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00244.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00244-py-55-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00248.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00248-py-60-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00249.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00249-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00250.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00250-py-60-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00251.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00251-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00263.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00263-py-51-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00264.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00264-py-44-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00269.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00269-py-44-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00270.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00270-py-41-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00283.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00283-py-46-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00284.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00284-py-44-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00285.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00285-py-49-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00286.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00286-py-49-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00287.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00287-py-53-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00288.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00288-py-50-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00289.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00289-py-47-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00290.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00290-py-55-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00291.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00291-py-51-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00291.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00291-py-54-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00292.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00292-py-51-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00292.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00292-py-54-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00293.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00293-py-46-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00293.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00293-py-49-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00294.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00294-py-48-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00294.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00294-py-52-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00319.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00319-py-56-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00320.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00320-py-61-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00321.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00321-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00322.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00322-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00323.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00323-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 62,
+      "path": "testcode/BenchmarkTest00326.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00326-py-62-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 62,
+      "path": "testcode/BenchmarkTest00327.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00327-py-62-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00328.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00328-py-55-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00329.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00329-py-60-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00342.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00342-py-49-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00343.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00343-py-45-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00344.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00344-py-44-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00345.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00345-py-54-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00346.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00346-py-48-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00347.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00347-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00349.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00349-py-53-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00350.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00350-py-58-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00368.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00368-py-51-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00369.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00369-py-51-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00370.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00370-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00371.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00371-py-52-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest00409.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00409-py-60-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00410.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00410-py-61-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00412.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00412-py-61-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00422.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00422-py-44-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00423.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00423-py-54-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00424.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00424-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00425.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00425-py-43-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00426.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00426-py-57-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00431.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00431-py-51-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00432.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00432-py-53-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00433.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00433-py-46-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00454.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00454-py-41-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00455.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00455-py-43-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00456.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00456-py-49-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00457.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00457-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00458.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00458-py-50-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00459.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00459-py-48-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00459.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00459-py-51-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00460.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00460-py-41-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00460.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00460-py-45-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00461.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00461-py-47-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00461.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00461-py-51-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00462.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00462-py-44-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00462.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00462-py-48-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00482.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00482-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00483.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00483-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00484.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00484-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 63,
+      "path": "testcode/BenchmarkTest00485.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00485-py-63-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00489.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00489-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00503.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00503-py-41-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00504.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00504-py-48-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00507.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00507-py-55-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00508.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00508-py-55-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00509.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00509-py-50-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00510.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00510-py-46-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00512.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00512-py-56-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00513.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00513-py-45-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00534.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00534-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00535.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00535-py-55-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00536.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00536-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00537.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00537-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00538.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00538-py-49-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00538.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00538-py-52-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00539.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00539-py-46-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00539.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00539-py-49-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00540.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00540-py-54-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00540.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00540-py-58-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00541.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00541-py-46-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00541.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00541-py-50-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00580.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00580-py-56-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00581.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00581-py-55-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00582.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00582-py-65-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00583.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00583-py-56-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00585.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00585-py-56-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00586.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00586-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00599.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00599-py-48-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00600.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00600-py-52-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00601.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00601-py-44-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00602.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00602-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00603.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00603-py-53-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00605.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00605-py-47-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00606.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00606-py-51-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00607.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00607-py-54-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00608.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00608-py-53-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00641.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00641-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 62,
+      "path": "testcode/BenchmarkTest00642.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00642-py-62-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00643.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00643-py-65-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00646.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00646-py-65-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00647.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00647-py-61-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00657.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00657-py-53-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00658.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00658-py-53-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00674.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00674-py-49-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest00675.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00675-py-44-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00676.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00676-py-49-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest00677.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00677-py-45-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00678.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00678-py-43-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00678.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00678-py-46-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00679.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00679-py-48-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00679.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00679-py-52-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00707.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00707-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 63,
+      "path": "testcode/BenchmarkTest00708.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00708-py-63-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00709.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00709-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00713.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00713-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00714.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00714-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00715.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00715-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00716.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00716-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00728.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00728-py-50-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00729.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00729-py-41-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00730.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00730-py-48-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00734.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00734-py-46-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest00735.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00735-py-46-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00736.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00736-py-55-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 42,
+      "path": "testcode/BenchmarkTest00755.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest00755-py-42-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest00756.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00756-py-50-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00757.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00757-py-47-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00758.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00758-py-49-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00759.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00759-py-49-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00759.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00759-py-53-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00796.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00796-py-55-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00805.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00805-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00806.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00806-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00818.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00818-py-49-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 39,
+      "path": "testcode/BenchmarkTest00819.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00819-py-39-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest00820.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00820-py-41-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00821.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00821-py-49-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00822.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00822-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest00825.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00825-py-47-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00826.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00826-py-52-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00827.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00827-py-43-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00843.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00843-py-52-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest00844.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00844-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00845.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00845-py-52-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00846.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00846-py-56-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00847.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00847-py-56-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00848.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00848-py-56-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00849.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00849-py-53-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00850.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00850-py-51-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest00850.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00850-py-54-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00851.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00851-py-55-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00851.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00851-py-59-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00873.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00873-py-59-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00874.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00874-py-57-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 58,
+      "path": "testcode/BenchmarkTest00877.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00877-py-58-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 42,
+      "path": "testcode/BenchmarkTest00890.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00890-py-42-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00891.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00891-py-49-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00892.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00892-py-52-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00893.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00893-py-55-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest00894.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00894-py-43-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 49,
+      "path": "testcode/BenchmarkTest00898.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00898-py-49-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 59,
+      "path": "testcode/BenchmarkTest00900.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest00900-py-59-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00927.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00927-py-51-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 68,
+      "path": "testcode/BenchmarkTest00928.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00928-py-68-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 68,
+      "path": "testcode/BenchmarkTest00929.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest00929-py-68-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest00930.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00930-py-52-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00930.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00930-py-56-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00931.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest00931-py-61-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 65,
+      "path": "testcode/BenchmarkTest00931.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest00931-py-65-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00973.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00973-py-61-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 62,
+      "path": "testcode/BenchmarkTest00974.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00974-py-62-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 67,
+      "path": "testcode/BenchmarkTest00975.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00975-py-67-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 66,
+      "path": "testcode/BenchmarkTest00977.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00977-py-66-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 64,
+      "path": "testcode/BenchmarkTest00978.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest00978-py-64-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00986.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00986-py-55-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 61,
+      "path": "testcode/BenchmarkTest00987.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest00987-py-61-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 64,
+      "path": "testcode/BenchmarkTest00988.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00988-py-64-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest00989.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest00989-py-56-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest00992.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00992-py-55-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 57,
+      "path": "testcode/BenchmarkTest00993.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest00993-py-57-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest00994.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00994-py-53-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest00995.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest00995-py-51-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest01021.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest01021-py-47-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest01022.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01022-py-47-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest01023.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01023-py-54-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest01024.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest01024-py-48-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest01024.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest01024-py-51-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest01025.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest01025-py-46-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest01025.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest01025-py-50-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 60,
+      "path": "testcode/BenchmarkTest01070.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01070-py-60-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest01077.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01077-py-55-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest01096.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest01096-py-47-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest01097.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest01097-py-55-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest01098.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest01098-py-53-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest01099.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B506",
+      "alert_id": "testcode-BenchmarkTest01099-py-47-B506",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest01116.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01116-py-53-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest01117.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01117-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest01118.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01118-py-46-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 48,
+      "path": "testcode/BenchmarkTest01119.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01119-py-48-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest01120.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01120-py-54-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 50,
+      "path": "testcode/BenchmarkTest01121.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01121-py-50-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest01122.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest01122-py-52-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 55,
+      "path": "testcode/BenchmarkTest01122.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest01122-py-55-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "testcode/BenchmarkTest01145.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01145-py-53-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest01146.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01146-py-56-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest01147.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01147-py-52-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest01148.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01148-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 63,
+      "path": "testcode/BenchmarkTest01149.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01149-py-63-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest01164.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest01164-py-43-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest01165.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B307",
+      "alert_id": "testcode-BenchmarkTest01165-py-56-B307",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest01166.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest01166-py-46-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 47,
+      "path": "testcode/BenchmarkTest01167.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest01167-py-47-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest01172.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest01172-py-46-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest01173.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B602",
+      "alert_id": "testcode-BenchmarkTest01173-py-51-B602",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest01182.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01182-py-51-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 38,
+      "path": "testcode/BenchmarkTest01188.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B102",
+      "alert_id": "testcode-BenchmarkTest01188-py-38-B102",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 54,
+      "path": "testcode/BenchmarkTest01190.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01190-py-54-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 51,
+      "path": "testcode/BenchmarkTest01197.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01197-py-51-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 38,
+      "path": "testcode/BenchmarkTest01203.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest01203-py-38-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest01211.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest01211-py-41-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 44,
+      "path": "testcode/BenchmarkTest01211.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest01211-py-44-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 41,
+      "path": "testcode/BenchmarkTest01212.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B317",
+      "alert_id": "testcode-BenchmarkTest01212-py-41-B317",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 45,
+      "path": "testcode/BenchmarkTest01212.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B318",
+      "alert_id": "testcode-BenchmarkTest01212-py-45-B318",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 46,
+      "path": "testcode/BenchmarkTest01216.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest01216-py-46-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 56,
+      "path": "testcode/BenchmarkTest01217.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01217-py-56-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 42,
+      "path": "testcode/BenchmarkTest01225.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B314",
+      "alert_id": "testcode-BenchmarkTest01225-py-42-B314",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 52,
+      "path": "testcode/BenchmarkTest01227.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B324",
+      "alert_id": "testcode-BenchmarkTest01227-py-52-B324",
+      "evidence": [],
+      "severity": "HIGH",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 38,
+      "path": "testcode/BenchmarkTest01229.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B608",
+      "alert_id": "testcode-BenchmarkTest01229-py-38-B608",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 43,
+      "path": "testcode/BenchmarkTest01230.py",
+      "label": null,
+      "status": "budget_exhausted",
+      "test_id": "B301",
+      "alert_id": "testcode-BenchmarkTest01230-py-43-B301",
+      "evidence": [],
+      "severity": "MEDIUM",
+      "rationale": "",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    }
+  ]
+}

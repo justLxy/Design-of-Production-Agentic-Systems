@@ -1,19 +1,31 @@
-"""The MCP server: CLDK analysis, text, edit and rescan tools over one workspace copy.
+"""The MCP server: CLDK analysis, text, edit and rescan tools over the run's workspace copy.
 
-    python -m vulnagent.server [--source DIR] [--workdir DIR]
+    python -m vulnagent.server [--root /work] [--inputs /inputs] [--host 0.0.0.0] [--port 8000]
 
-The server serves a disposable copy of the target. With --source (or
-VULNAGENT_SOURCE) it copies that directory; without it, it stages the granted
-entries of VULNAGENT_TARGET_ROOT (default /target), so the staff driver can
-start it in a fresh sandbox. Every path goes through AccessPolicy. Refusals are
-tool errors whose text starts with "refused"; when the operating system denies
-an access that passed the policy, the text starts with "refused (kernel)".
+The server runs in its own Pod and speaks the MCP streamable HTTP transport. It
+serves the workspace that the host opens with the host-only open_run tool: the
+copy of the allowed target files that the agent made under --root. --inputs is
+the read-only pinned source. set_alert resets the open file from it, and edit and
+review_patch diff against it. The open run and the open alert are saved in
+<root>/mcp-state.json, so a new server Pod serves the same workspace and alert
+after a Pod delete. The CLDK cache stays inside the Pod, in --cache.
+
+The host sends each tool call with a request id in _meta, and the same id when it
+sends the call again after a lost connection. edit saves the id in mcp-state.json
+before it writes the file, so an edit whose reply was lost is not made twice, also
+by a new server Pod. Files are written to a temporary file and renamed, so a kill
+leaves the old or the new file, never half of one.
+
+Every path goes through AccessPolicy. Refusals are tool errors whose text starts
+with "refused".
 
 Parts of this file follow the lecture 6 reference server (reference/cldk_mcp_server.py).
 """
 
 import argparse
 import functools
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -25,8 +37,10 @@ from typing import Annotated, Any, Literal, TypedDict
 
 import jsonschema
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
+from starlette.responses import PlainTextResponse
 
 from vulnagent import tools as text_tools
 from vulnagent.bandit_tool import BanditError
@@ -34,8 +48,9 @@ from vulnagent.patching import check_patch, make_diff, rescan as bandit_rescan
 from vulnagent.policy import AccessPolicy, Refusal, case_of, withheld_reason
 
 SERVER_NAME = "vulnagent"
-HOST_ONLY = ("set_alert", "review_patch")
-DEFAULT_ENTRIES = "testcode:helpers:app.py:radicale:python:scripts"
+HOST_ONLY = ("open_run", "set_alert", "review_patch")
+STATE_FILE = "mcp-state.json"
+REQUEST_ID = "vulnagent/request_id"  # _meta key: the host's id for one tool call, kept on every retry
 MAX_SITES = 100
 ANALYSIS_WAIT_S = 900
 CLDK_NAME_ERRORS = ("AmbiguousName", "SelectorNotInGraph")
@@ -47,47 +62,18 @@ def log(message: str) -> None:
     print(f"[{SERVER_NAME}] {message}", file=sys.stderr, flush=True)
 
 
-def keep_stdout_for_json_rpc() -> None:
-    """Move the real stdout to a private fd and point fd 1 at stderr.
+def write_atomic(path: Path, data: bytes) -> None:
+    """Write a temporary file next to path, then rename it over path."""
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
-    The transport then owns the only handle on the real stdout, so prints and
-    child processes (CLDK, Bandit) cannot write anything but JSON-RPC to it.
-    """
-    real = os.dup(1)
-    os.dup2(2, 1)
-    sys.stdout = os.fdopen(real, "w", buffering=1, encoding="utf-8")
 
-
-# Staging
-
-def stage(source: Path | None, target_root: Path, entries: list[str], workdir: Path) -> tuple[Path, Path]:
-    """Return (pristine, workspace): the read-only input and the disposable copy the tools serve."""
-    workdir.mkdir(parents=True, exist_ok=True)
-    if source is not None and source.is_dir():
-        pristine = source.resolve()
-    else:
-        pristine = workdir / "pristine"
-        pristine.mkdir(exist_ok=True)
-        for entry in entries:
-            src = target_root / entry
-            try:
-                if src.is_dir():
-                    shutil.copytree(src, pristine / entry, symlinks=True, dirs_exist_ok=True)
-                elif src.is_file():
-                    (pristine / entry).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(src, pristine / entry)
-            except OSError as e:  # an entry the policy does not grant, or one this target lacks
-                log(f"skipped {src}: {e}")
-    workspace = workdir / "target"
-    if workspace.exists():
-        shutil.rmtree(workspace)
-
-    def ignore(directory: str, names: list[str]) -> set[str]:
-        rel = PurePosixPath(Path(directory).relative_to(pristine).as_posix())
-        return {n for n in names if withheld_reason(rel / n) is not None}
-
-    shutil.copytree(pristine, workspace, symlinks=True, ignore=ignore)
-    return pristine, workspace.resolve()
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 # CLDK, built in the background so initialize answers at once
@@ -98,8 +84,8 @@ FULL_ANALYSIS_MAX_BYTES = 5_000_000  # OWASP 2.2 MB and Radicale 1.6 MB of .py; 
 def analysis_files(workspace: Path, scope: list[str]) -> list[str] | None:
     """The files CLDK should analyse: None (the whole project) unless the project is too big.
 
-    CLDK on all of SGLang needs more than half an hour and far more memory than the sandbox
-    has, so a big project is analysed only within scope (the [scan] paths, as globs).
+    CLDK on all of SGLang needs more than half an hour and about 25 GB of memory, so a
+    big project is analysed only within scope (the [scan] paths, as globs).
     CLDK's own target_files takes a single file, so Analysis copies these files, at the
     same relative paths, into a separate project directory and analyses that.
     """
@@ -116,8 +102,9 @@ def analysis_files(workspace: Path, scope: list[str]) -> list[str] | None:
 
 
 class Analysis:
-    def __init__(self, root: Path, files: list[str] | None = None):
+    def __init__(self, root: Path, cache: Path, files: list[str] | None = None):
         self.root = root  # the workspace; results use paths relative to it
+        self.cache = cache  # CLDK's cache, and the copy of the files in scope, inside this Pod
         self.files = files
         self.ready = threading.Event()
         self.error: Exception | None = None
@@ -129,13 +116,17 @@ class Analysis:
         started = time.time()
         try:
             from cldk import CLDK
+            from cldk.analysis.commons.backend_config import PyCodeAnalyzerConfig
             project = self.root
             if self.files is not None:
-                project = self.root.parent / "analysis"
+                project = self.cache / "project"
                 for rel in self.files:
                     (project / rel).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(self.root / rel, project / rel)
-            self.an = CLDK.python(project_path=str(project), analysis_level="program_dependency_graph")
+            # The cache is per Pod: a new server Pod builds again instead of reading
+            # a cache that the deleted Pod may have left half written.
+            self.an = CLDK.python(project_path=str(project), analysis_level="program_dependency_graph",
+                                  backend=PyCodeAnalyzerConfig(cache_dir=str(self.cache)))
             self.overview = {o.signature: o for o in self.an.get_callables_overview()}
             scope = "the whole project" if self.files is None else f"{len(self.files)} files in scope"
             log(f"CLDK ready: {len(self.overview)} callables ({scope}) in {time.time() - started:.0f} s")
@@ -151,6 +142,21 @@ class Analysis:
         if self.error is not None:
             raise ToolError(f"the CLDK analysis failed: {type(self.error).__name__}: {self.error}")
         return self.an
+
+
+class Served:
+    """The run the host opened: its workspace copy, access policy, analysis and open alert."""
+
+    def __init__(self, workspace: Path, scope: list[str], cache_root: Path):
+        self.workspace = workspace
+        self.scope = scope
+        self.policy = AccessPolicy(workspace)
+        cache = cache_root / re.sub(r"[^A-Za-z0-9]+", "-", str(workspace)).strip("-")
+        self.analysis = Analysis(workspace, cache, analysis_files(workspace, scope))
+        self.alert_id: str | None = None
+        self.line: int | None = None
+        self.test_id: str | None = None
+        self.edits: dict[str, dict] = {}  # request id -> the open alert's edit with that id
 
 
 # Result shapes (the SDK validates every result against these)
@@ -271,48 +277,63 @@ class Review(TypedDict):
 Line = Annotated[int, Field(ge=1)]
 
 
-def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None) -> MCPServer:
-    policy = AccessPolicy(workspace)
-    analysis = Analysis(workspace, analysis_files(workspace, scope or []))
-    state: dict[str, Any] = {"alert_id": None, "line": None, "test_id": None}
+class RunOpened(TypedDict):
+    workspace: str
+
+
+def build_server(root: Path, pristine: Path, cache_root: Path) -> MCPServer:
+    """root: only workspaces under it can be opened. pristine: the pinned source the copies come from."""
+    root = root.resolve()
+    state_file = root / STATE_FILE
+    current: dict[str, Served | None] = {"run": None}
+    lock = threading.Lock()  # sync tools run in worker threads; a retry must not overlap its first try
 
     def refused(message: str) -> ToolError:
         return ToolError(f"refused: {message}")
 
     def guarded(fn):
-        """Turn rule violations into refusals and kernel denials into kernel refusals."""
+        """Turn rule violations into refusals."""
         @functools.wraps(fn)
         def wrapper(*args, **kwargs):
             try:
                 return fn(*args, **kwargs)
             except (Refusal, text_tools.ToolError, text_tools.PathEscapeError) as e:
                 raise refused(str(e)) from e
-            except PermissionError as e:
-                raise ToolError(f"refused (kernel): permission denied: {e.filename or e}") from e
         return wrapper
 
-    def visible(path: str) -> bool:
-        return bool(path) and policy.readable(path)
+    def served() -> Served:
+        if current["run"] is None:
+            raise Refusal("no run is open (the host opens one with open_run)")
+        return current["run"]
 
-    def sites(nodes) -> Sites:
+    def save_state() -> None:
+        s = current["run"]
+        write_atomic(state_file, json.dumps({"workspace": str(s.workspace), "scope": s.scope,
+                                             "alert_id": s.alert_id, "edits": s.edits}).encode())
+
+    def visible(s: Served, path: str) -> bool:
+        return bool(path) and s.policy.readable(path)
+
+    def sites(s: Served, nodes) -> Sites:
         shown: list[Site] = []
         hidden = 0
         for node in nodes:
             external = node.kind == "external"
-            if not external and not visible(node.file):
+            if not external and not visible(s, node.file):
                 hidden += 1
                 continue
             shown.append({"path": node.file, "line": node.line, "signature": node.callable, "external": external})
         return {"sites": shown[:MAX_SITES], "hidden": hidden + max(0, len(shown) - MAX_SITES)}
 
-    def enclosing(path: str, line: int):
-        rel = policy.resolve(path).relative_to(workspace).as_posix()
-        hit = analysis.get().locate(rel, line)
+    def enclosing(s: Served, path: str, line: int):
+        rel = s.policy.resolve(path).relative_to(s.workspace).as_posix()
+        hit = s.analysis.get().locate(rel, line)
         if any(d.code == "file_not_in_graph" for d in hit.diagnostics or []):
             raise Refusal(f"{rel} is not in the analysed project")
         return rel, hit
 
-    def alert_lookup(alert_id: str) -> tuple[str, int | None, str | None]:
+    def alert_lookup(s: Served, alert_id: str) -> tuple[str, int | None, str | None]:
+        workspace = s.workspace
         if CASE_NAME.match(alert_id):
             rel = f"testcode/{alert_id}.py"
             if not (workspace / rel).is_file():
@@ -329,38 +350,70 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
             raise Refusal(f"{alert_id} matches {len(found)} files in the workspace")
         return found[0], int(match["line"]), match["test_id"]
 
-    def name_error(e: Exception) -> str:
+    def open_alert(s: Served, alert_id: str, reset: bool) -> str:
+        rel, line, test_id = alert_lookup(s, alert_id)
+        # Every alert starts from the pinned file, so its diff holds only its own fix
+        # (two alerts in one file would otherwise see and re-report each other's edits).
+        if reset and (pristine / rel).is_file():
+            write_atomic(s.workspace / rel, (pristine / rel).read_bytes())
+        s.policy.open_path = rel
+        s.alert_id, s.line, s.test_id = alert_id, line, test_id
+        return rel
+
+    def name_error(s: Served, e: Exception) -> str:
         """CLDK's message for an ambiguous or unknown name, in this tool's terms and without
         the names of OWASP cases the model may not read."""
         text = str(e).replace("in_module=", "module=")
-        open_case = case_of(policy.open_path) if policy.open_path else None
+        open_case = case_of(s.policy.open_path) if s.policy.open_path else None
         return re.sub(r"BenchmarkTest\d+", lambda m: m[0] if m[0] == open_case else "BenchmarkTest<hidden>", text)
+
+    # A new server Pod continues with the workspace and the alert that the last one had open.
+    # The open file is not reset: it may hold the patch of the alert in progress.
+    if state_file.is_file():
+        try:
+            saved = json.loads(state_file.read_text())
+            if Path(saved["workspace"]).is_dir():
+                current["run"] = Served(Path(saved["workspace"]), saved["scope"], cache_root)
+                if saved["alert_id"]:
+                    open_alert(current["run"], saved["alert_id"], reset=False)
+                current["run"].edits = saved.get("edits", {})
+                log(f"restored {saved['workspace']} with alert {saved['alert_id']}")
+        except (OSError, ValueError, KeyError, Refusal) as e:
+            current["run"] = None
+            log(f"ignored {state_file}: {type(e).__name__}: {e}")
 
     mcp = MCPServer(SERVER_NAME, instructions=(
         "Analysis, text, edit and rescan tools over a disposable copy of the target. "
-        "set_alert and review_patch are for the host only."))
+        "open_run, set_alert and review_patch are for the host only."))
+
+    @mcp.custom_route("/healthz", methods=["GET"])
+    async def healthz(request) -> PlainTextResponse:
+        """Readiness and liveness probes."""
+        return PlainTextResponse("ok")
 
     # Analysis tools (CLDK 2.0)
 
     @mcp.tool(description="The callable that encloses a line: its signature and line span, or nulls for module scope.")
     @guarded
     def locate(path: str, line: Line) -> Located:
-        rel, hit = enclosing(path, line)
+        s = served()
+        rel, hit = enclosing(s, path, line)
         if hit.callable is None:
             return {"path": rel, "line": line, "signature": None, "name": None, "start_line": None, "end_line": None}
-        ov = analysis.overview.get(hit.callable.signature)
+        ov = s.analysis.overview.get(hit.callable.signature)
         return {"path": rel, "line": line, "signature": hit.callable.signature, "name": hit.callable.name,
                 "start_line": ov.start_line if ov else None, "end_line": ov.end_line if ov else None}
 
     @mcp.tool(description="The numbered source of a callable, by the signature that locate returns.")
     @guarded
     def source(signature: Annotated[str, Field(min_length=1)]) -> Source:
-        analysis.get()
-        ov = analysis.overview.get(signature)
+        s = served()
+        s.analysis.get()
+        ov = s.analysis.overview.get(signature)
         if ov is None:
             raise Refusal(f"no callable has the signature {signature!r}; use locate to find one")
-        policy.resolve(ov.path)
-        body = analysis.an.get_method_bodies([signature]).get(signature, "")
+        s.policy.resolve(ov.path)
+        body = s.analysis.an.get_method_bodies([signature]).get(signature, "")
         numbered = "\n".join(f"{n:>5}| {text}" for n, text in enumerate(body.splitlines(), ov.start_line))
         return {"signature": signature, "path": ov.path, "start_line": ov.start_line, "end_line": ov.end_line,
                 "text": numbered}
@@ -370,10 +423,11 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
                            "enters at the callable's entry (a parameter, global or request object)."))
     @guarded
     def dataflow(path: str, line: Line) -> Dataflow:
-        _, hit = enclosing(path, line)
+        s = served()
+        _, hit = enclosing(s, path, line)
         if hit.callable is None:
             raise Refusal(f"line {line} of {path} is at module scope, in no callable")
-        page = analysis.an.get_ddg(hit.callable.signature, page_size=5000)
+        page = s.analysis.an.get_ddg(hit.callable.signature, page_size=5000)
 
         def line_of(node_id: str) -> int | None:
             m = re.search(r"@(\d+):\d+$", node_id)
@@ -386,17 +440,18 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
     def related_sites(name: str, module: str | None, *, incoming: bool) -> Sites:
         # The queried callable and its neighbours are separate access decisions.
         # In particular, external callees have no file to filter by.
-        an = analysis.get()
+        s = served()
+        an = s.analysis.get()
         try:
             subject = an.resolve_callable(name, in_module=module)
             if not subject.file:
                 raise Refusal("the callable has no workspace file")
-            policy.resolve(subject.file)
+            s.policy.resolve(subject.file)
             query = an.callers_of if incoming else an.callees_of
-            return sites(query(name, in_module=module))
+            return sites(s, query(name, in_module=module))
         except Exception as e:
             if type(e).__name__ in CLDK_NAME_ERRORS:
-                raise Refusal(name_error(e)) from e
+                raise Refusal(name_error(s, e)) from e
             raise
 
     @mcp.tool(description=("Call sites that call a callable, by name. Add module (dotted, e.g. helpers.db_sqlite) "
@@ -415,9 +470,10 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
                            "entry-point coverage report (check it before trusting an empty list)."))
     @guarded
     def entry_points() -> EntryPoints:
-        an = analysis.get()
+        s = served()
+        an = s.analysis.get()
         found = an.get_entrypoints()
-        shown = [{"path": e.path, "line": e.start_line, "signature": e.signature} for e in found if visible(e.path)]
+        shown = [{"path": e.path, "line": e.start_line, "signature": e.signature} for e in found if visible(s, e.path)]
         cov = an.get_entrypoint_coverage()
         return {"entry_points": shown[:MAX_SITES], "total": len(found), "hidden": len(found) - len(shown[:MAX_SITES]),
                 "frameworks": list(cov.frameworks_detected or []),
@@ -429,22 +485,23 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
     @mcp.tool(description=f"Numbered lines of one file, at most {text_tools.MAX_READ_LINES} per call.")
     @guarded
     def read_file(path: str, start_line: Line = 1, end_line: Line | None = None) -> Text:
-        return {"text": text_tools.read_file(policy, path, start_line, end_line)}
+        return {"text": text_tools.read_file(served().policy, path, start_line, end_line)}
 
     @mcp.tool(description=f"Python regex over the files you may read; up to {text_tools.MAX_SEARCH_MATCHES} 'path:line: text' matches.")
     @guarded
     def search(pattern: Annotated[str, Field(min_length=1)], path: str = ".") -> Text:
-        return {"text": text_tools.search(policy, pattern, path)}
+        return {"text": text_tools.search(served().policy, pattern, path)}
 
     @mcp.tool(description="Entries of a directory you may read; directories end with '/'.")
     @guarded
     def list_dir(path: str = ".") -> Listing:
-        directory = policy.resolve(path)
+        s = served()
+        directory = s.policy.resolve(path)
         if not directory.is_dir():
             raise Refusal(f"not a directory: {path}")
-        rel = directory.relative_to(workspace)
+        rel = directory.relative_to(s.workspace)
         names = sorted(p.name + ("/" if p.is_dir() else "") for p in directory.iterdir()
-                       if policy.readable((rel / p.name).as_posix()))
+                       if s.policy.readable((rel / p.name).as_posix()))
         return {"path": rel.as_posix() or ".", "entries": names[:text_tools.MAX_LIST_ENTRIES]}
 
     # Write tools
@@ -452,26 +509,51 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
     @mcp.tool(description=("Replace the one exact occurrence of old with new in the open alert's file "
                            "(the only file you may edit). Returns the file's diff against the pinned commit."))
     @guarded
-    def edit(path: str, old: Annotated[str, Field(min_length=1)], new: str) -> Edited:
-        target = policy.resolve_write(path)
-        text = target.read_text(encoding="utf-8")
-        count = text.count(old)
-        if count != 1:
-            raise Refusal(f"old occurs {count} times in {path}; it must occur exactly once")
-        target.write_text(text.replace(old, new, 1), encoding="utf-8")
-        rel = target.relative_to(workspace).as_posix()
-        before = (pristine / rel).read_text(encoding="utf-8")
-        return {"path": rel, "diff": make_diff(rel, before, target.read_text(encoding="utf-8"))}
+    def edit(path: str, old: Annotated[str, Field(min_length=1)], new: str, ctx: Context) -> Edited:
+        request_id = (ctx.request_context.meta or {}).get(REQUEST_ID)
+        if request_id is not None and (not isinstance(request_id, str) or not request_id):
+            raise Refusal("invalid edit request id")
+        with lock:
+            s = served()
+            target = s.policy.resolve_write(path)
+            rel = target.relative_to(s.workspace).as_posix()
+            data = target.read_bytes()
+            current_hash = sha256(data)
+            request_hash = sha256(json.dumps([rel, old, new]).encode())
+            done = s.edits.get(request_id) if request_id else None
+            if done is not None:
+                if done.get("request") != request_hash:
+                    raise Refusal("edit request id does not match the recorded arguments")
+                if current_hash not in (done["before"], done["after"]):
+                    raise Refusal("file changed unexpectedly since the edit was recorded")
+            # Before the rename, finish the pending write. After it, only return the diff.
+            if done is None or current_hash != done["after"]:
+                text = data.decode("utf-8")
+                count = text.count(old)
+                if count != 1:
+                    raise Refusal(f"old occurs {count} times in {path}; it must occur exactly once")
+                data = text.replace(old, new, 1).encode("utf-8")
+                if request_id and done is None:
+                    s.edits[request_id] = {"request": request_hash, "before": current_hash, "after": sha256(data)}
+                    try:
+                        save_state()
+                    except OSError:
+                        del s.edits[request_id]
+                        raise
+                write_atomic(target, data)
+            before = (pristine / rel).read_text(encoding="utf-8")
+            return {"path": rel, "diff": make_diff(rel, before, target.read_text(encoding="utf-8"))}
 
     @mcp.tool(description="Bandit 1.9.4 (MEDIUM and up) on one file of the workspace, as it is now.")
     @guarded
     def rescan(path: str) -> Rescan:
-        target = policy.resolve(path)
+        s = served()
+        target = s.policy.resolve(path)
         if not target.is_file():
             raise Refusal(f"not a file: {path}")
-        rel = target.relative_to(workspace).as_posix()
+        rel = target.relative_to(s.workspace).as_posix()
         try:
-            return {"path": rel, "alerts": bandit_rescan(workspace, rel)}
+            return {"path": rel, "alerts": bandit_rescan(s.workspace, rel)}
         except BanditError as e:
             raise ToolError(f"bandit failed: {e}") from e
 
@@ -483,36 +565,51 @@ def build_server(pristine: Path, workspace: Path, scope: list[str] | None = None
     @guarded
     def submit(label: Literal[0, 1], rationale: Annotated[str, Field(min_length=1, max_length=2000)],
                evidence: Annotated[list[EvidenceRange], Field(min_length=1, max_length=5)]) -> Submitted:
-        if state["alert_id"] is None:
+        s = served()
+        if s.alert_id is None:
             raise Refusal("no alert is open")
-        text_tools.submit(policy, label, rationale, [dict(e) for e in evidence])
-        return {"alert_id": state["alert_id"], "label": label, "evidence": len(evidence)}
+        text_tools.submit(s.policy, label, rationale, [dict(e) for e in evidence])
+        return {"alert_id": s.alert_id, "label": label, "evidence": len(evidence)}
 
     # Host-only controls
+
+    @mcp.tool(description=("Host only: serve a workspace copy under the server's root. scope (the [scan] paths) "
+                           "limits CLDK on a big project. Opening the open workspace again keeps its analysis."),
+              meta={"host_only": True})
+    @guarded
+    def open_run(workspace: Annotated[str, Field(min_length=1)], scope: list[str]) -> RunOpened:
+        path = Path(workspace).resolve()
+        if not path.is_relative_to(root) or not path.is_dir():
+            raise Refusal(f"{workspace} is not a directory under {root}")
+        with lock:
+            s = current["run"]
+            if s is None or s.workspace != path or s.scope != scope:
+                current["run"] = Served(path, scope, cache_root)
+                save_state()
+        return {"workspace": str(path)}
 
     @mcp.tool(description="Host only: open an alert by its id (or an OWASP case name) for the per-alert rules.",
               meta={"host_only": True})
     @guarded
     def set_alert(alert_id: Annotated[str, Field(min_length=1)]) -> Opened:
-        rel, line, test_id = alert_lookup(alert_id)
-        # Every alert starts from the pinned file, so its diff holds only its own fix
-        # (two alerts in one file would otherwise see and re-report each other's edits).
-        if (pristine / rel).is_file():
-            shutil.copyfile(pristine / rel, workspace / rel)
-        policy.open_path = rel
-        state.update(alert_id=alert_id, line=line, test_id=test_id)
+        s = served()
+        with lock:
+            rel = open_alert(s, alert_id, reset=True)
+            s.edits = {}  # the file is back to the pinned text, and only this alert's edits are sent again
+            save_state()
         return {"alert_id": alert_id, "path": rel, "case": case_of(rel)}
 
     @mcp.tool(description="Host only: the open alert's diff against the pinned commit and the three patch checks.",
               meta={"host_only": True})
     @guarded
     def review_patch() -> Review:
-        if policy.open_path is None or state["line"] is None:
+        s = served()
+        if s.policy.open_path is None or s.line is None:
             raise Refusal("no alert id is open (set_alert with an alert id first)")
-        rel = policy.open_path
+        rel = s.policy.open_path
         before = (pristine / rel).read_text(encoding="utf-8")
-        after = (workspace / rel).read_text(encoding="utf-8")
-        result = check_patch(rel, before, after, workspace, state["line"], state["test_id"])
+        after = (s.workspace / rel).read_text(encoding="utf-8")
+        result = check_patch(rel, before, after, s.workspace, s.line, s.test_id)
         return {"path": rel, **result}
 
     mcp.middleware.append(strict_contracts(mcp))
@@ -568,32 +665,18 @@ def strict_contracts(mcp: MCPServer):
 
 
 def main() -> None:
-    keep_stdout_for_json_rpc()
     parser = argparse.ArgumentParser(prog="vulnagent.server")
-    parser.add_argument("--source", type=Path, default=os.environ.get("VULNAGENT_SOURCE"),
-                        help="Directory with the target files to serve (default: stage from --target-root)")
-    parser.add_argument("--target-root", type=Path, default=os.environ.get("VULNAGENT_TARGET_ROOT", "/target"))
-    parser.add_argument("--entries", default=os.environ.get("VULNAGENT_TARGET_ENTRIES", DEFAULT_ENTRIES),
-                        help="Colon-separated entries of --target-root to stage")
-    parser.add_argument("--analysis-scope", default=os.environ.get("VULNAGENT_ANALYSIS_SCOPE", ""),
-                        help="Colon-separated globs CLDK is limited to when the project is over "
-                             f"{FULL_ANALYSIS_MAX_BYTES // 1_000_000} MB of Python (the host passes the [scan] paths)")
-    parser.add_argument("--workdir", type=Path,
-                        default=os.environ.get("VULNAGENT_WORKDIR", f"/sandbox/work/server-{os.getpid()}"))
+    parser.add_argument("--root", type=Path, default=Path("/work"),
+                        help="The agent's volume: only workspaces under it can be opened")
+    parser.add_argument("--inputs", type=Path, default=Path("/inputs"), help="The read-only pinned target source")
+    parser.add_argument("--cache", type=Path, default=Path("/tmp/cldk"), help="CLDK cache, inside the Pod")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     os.environ.setdefault("SYSTEM_PYTHON", sys.executable)
-
-    source = Path(args.source) if args.source else None
-    pristine, workspace = stage(source, Path(args.target_root), args.entries.split(":"), Path(args.workdir))
-    log(f"serving {workspace} (pinned files in {pristine})")
-    scope = [p for p in args.analysis_scope.split(":") if p]
-    build_server(pristine, workspace, scope).run()
-    # The host closed stdin. Exit now instead of tearing down the CLDK graph, which
-    # takes over the 2 s the MCP client waits before it signals the process group
-    # (and the sandbox does not let it signal that group).
-    sys.stdout.flush()
-    sys.stderr.flush()
-    os._exit(0)
+    mcp = build_server(args.root, args.inputs.resolve(), args.cache)
+    # Stateless: every request stands alone, so the agent can send the next call to a new server Pod.
+    mcp.run(transport="streamable-http", host=args.host, port=args.port, stateless_http=True, json_response=True)
 
 
 if __name__ == "__main__":

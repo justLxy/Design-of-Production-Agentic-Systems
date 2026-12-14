@@ -4,3 +4,4 @@ paths = ["python/sglang/multimodal_gen/runtime",
 exclude = []
 min_severity = "MEDIUM"
 bandit_version = "1.9.4"
+max_alerts = 500

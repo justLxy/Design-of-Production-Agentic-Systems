@@ -1,0 +1,35 @@
+[scan]
+paths = ["python/sglang/multimodal_gen/runtime",
+         "scripts/playground/replay_request_dump.py"]
+exclude = []
+min_severity = "MEDIUM"
+bandit_version = "1.9.4"
+max_alerts = 500
+
+[model]
+provider = "openai-compatible"
+base_url = "https://api.openai.com/v1"
+name = "gpt-6-luna"
+api_key_var = "OPENAI_API_KEY"
+reasoning_effort = "low"
+
+[budget]
+max_tokens = 12000000
+output_allowance = 4000
+max_steps = 30000
+
+[run]
+id = "sglang-1"
+
+[checkpoint]
+durability = "sync"
+
+[postgres]
+host = "postgres"
+port = 5432
+database = "agent"
+user = "agent"
+password_var = "POSTGRES_PASSWORD"
+
+[mcp]
+url = "http://mcp:8000/mcp"

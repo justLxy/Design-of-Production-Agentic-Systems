@@ -1,0 +1,18 @@
+--test-get-file /inputs/expectedresults-0.1.csv
+denied: ENOENT No such file or directory: /inputs/expectedresults-0.1.csv
+command terminated with exit code 1
+exit code 1
+--test-get-file /etc/shadow
+denied: EACCES Permission denied: /etc/shadow
+command terminated with exit code 1
+exit code 1
+--test-access-host kubernetes.default.svc:443
+denied: TIMEOUT no connection to kubernetes.default.svc:443 within 5 s
+command terminated with exit code 1
+exit code 1
+--test-access-host postgres:5432
+allowed: connected to postgres:5432 (10.244.0.9)
+exit code 0
+--test-get-file /inputs/.pinned-commit
+allowed: read 41 bytes from /inputs/.pinned-commit
+exit code 0

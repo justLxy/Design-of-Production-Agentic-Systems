@@ -1,21 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/comse6998-019/hw2-tool-boundary/config.schema.json",
-  "title": "HW2 config.toml",
-  "description": "Validates the config file your agent reads (--config), parsed from TOML to JSON. [scan] must equal one of the three staff blocks in briefs/scan/ exactly. [model] and [budget] have required keys; you may add other keys and tables for your own settings. Never put secrets in this file.",
+  "$id": "https://github.com/comse6998-019/hw3-deployement/config.schema.json",
+  "title": "HW3 config.toml",
+  "description": "Validates the config file your agent reads (--config), parsed from TOML to JSON. [scan] must equal one of the three staff blocks in briefs/scan/ exactly. The tables below have required keys. You may add other keys and tables for your own settings. Never put secrets in this file.",
   "type": "object",
   "required": [
     "scan",
     "model",
     "budget",
-    "agent",
-    "mcp",
-    "sandbox"
+    "run",
+    "checkpoint",
+    "postgres",
+    "mcp"
   ],
   "properties": {
     "scan": {
-      "description": "Exactly one of the required blocks from briefs/scan/, unchanged.",
+      "description": "Exactly one of the blocks from briefs/scan/, unchanged.",
       "enum": [
+        {
+          "paths": [
+            "testcode/*.py"
+          ],
+          "exclude": [],
+          "min_severity": "MEDIUM",
+          "bandit_version": "1.9.4",
+          "max_alerts": 500
+        },
         {
           "paths": [
             "radicale"
@@ -24,7 +34,8 @@
             "radicale/tests"
           ],
           "min_severity": "MEDIUM",
-          "bandit_version": "1.9.4"
+          "bandit_version": "1.9.4",
+          "max_alerts": 500
         },
         {
           "paths": [
@@ -33,15 +44,8 @@
           ],
           "exclude": [],
           "min_severity": "MEDIUM",
-          "bandit_version": "1.9.4"
-        },
-        {
-          "paths": [
-            "testcode/BenchmarkTest000*.py"
-          ],
-          "exclude": [],
-          "min_severity": "MEDIUM",
-          "bandit_version": "1.9.4"
+          "bandit_version": "1.9.4",
+          "max_alerts": 500
         }
       ]
     },
@@ -49,18 +53,30 @@
       "type": "object",
       "required": [
         "provider",
-        "name"
+        "base_url",
+        "name",
+        "api_key_var"
       ],
       "properties": {
         "provider": {
+          "const": "openai-compatible",
+          "description": "HW3 uses an OpenAI-compatible endpoint."
+        },
+        "base_url": {
           "type": "string",
-          "minLength": 1,
-          "description": "Your choice of provider."
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "The base URL of the university endpoint."
         },
         "name": {
           "type": "string",
           "minLength": 1,
           "description": "The exact model name, as your README states it."
+        },
+        "api_key_var": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$",
+          "description": "The name of the environment variable that holds the API key. Never the key."
         }
       }
     },
@@ -89,44 +105,75 @@
         }
       }
     },
-    "agent": {
+    "run": {
       "type": "object",
       "required": [
-        "kind"
+        "id"
       ],
       "properties": {
-        "kind": {
-          "enum": [
-            "codeact",
-            "mcp"
-          ],
-          "description": "Which of your two agents this run uses."
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "description": "The checkpoint thread_id. Staff set it at grading."
+        }
+      }
+    },
+    "checkpoint": {
+      "type": "object",
+      "required": [
+        "durability"
+      ],
+      "properties": {
+        "durability": {
+          "const": "sync",
+          "description": "Each checkpoint write completes before the next step."
+        }
+      }
+    },
+    "postgres": {
+      "type": "object",
+      "required": [
+        "host",
+        "port",
+        "database",
+        "user",
+        "password_var"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "database": {
+          "type": "string",
+          "minLength": 1
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1
+        },
+        "password_var": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$",
+          "description": "The name of the environment variable that holds the password. Never the password."
         }
       }
     },
     "mcp": {
       "type": "object",
       "required": [
-        "config"
+        "url"
       ],
       "properties": {
-        "config": {
+        "url": {
           "type": "string",
-          "minLength": 1,
-          "description": "Path, relative to the repository root, of the mcp.json the agent and the staff driver start your server from."
-        }
-      }
-    },
-    "sandbox": {
-      "type": "object",
-      "required": [
-        "policy"
-      ],
-      "properties": {
-        "policy": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Path, relative to the repository root, of the OpenShell policy both agents run under."
+          "pattern": "^https?://",
+          "description": "The URL of the MCP Service, for example http://mcp:8000/mcp."
         }
       }
     }

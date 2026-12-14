@@ -1,16 +1,17 @@
-"""Tests for the MCP server over real stdio, on a tiny OWASP-like project."""
+"""Tests for the MCP server over streamable HTTP, on a tiny OWASP-like project."""
 
 import asyncio
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+from conftest import start_server, stop_server
 from mcp.client.session import ClientSession
-from mcp.client.stdio import StdioServerParameters, stdio_client
+from mcp.client.streamable_http import streamable_http_client
 
 from vulnagent.bandit_tool import BanditError
+from vulnagent.cli import copy_target
 from vulnagent.patching import apply_diff, check_patch, make_diff, rescan, touched_region
 from vulnagent.policy import AccessPolicy, Refusal
 
@@ -41,22 +42,34 @@ def project(tmp_path_factory) -> Path:
     return root
 
 
-def run_session(project: Path, workdir: Path, calls: list[tuple[str, dict]]) -> tuple[list, list]:
-    """Start the server over stdio, run the calls in order, return (tools, results)."""
+def call_all(url: str, calls: list[tuple]) -> tuple[list, list]:
+    """One client session: list the tools, then run the calls, (name, args) or (name, args, meta),
+    in order. Returns (tools, results)."""
     async def go():
-        params = StdioServerParameters(command=sys.executable,
-                                       args=["-m", "vulnagent.server", "--source", str(project), "--workdir", str(workdir)],
-                                       env={"SYSTEM_PYTHON": sys.executable, "PATH": "/usr/bin:/bin"})
-        async with stdio_client(params) as (read, write):
+        async with streamable_http_client(url) as (read, write):
             async with ClientSession(read, write, read_timeout_seconds=600) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
                 results = []
-                for name, args in calls:
-                    res = await session.call_tool(name, args)
+                for name, args, *meta in calls:
+                    res = await session.call_tool(name, args, meta=meta[0] if meta else None)
                     results.append((res.is_error, res.content[0].text if res.content else ""))
                 return tools, results
     return asyncio.run(go())
+
+
+def run_session(project: Path, root: Path, calls: list[tuple[str, dict]]) -> tuple[list, list]:
+    """Copy the project as the agent does, start the server, open the run, run the calls in order."""
+    workspace = root / "runs" / "test" / "target"
+    copy_target(project, workspace)
+    proc, url = start_server(root, project)
+    try:
+        tools, results = call_all(url, [("open_run", {"workspace": str(workspace), "scope": ["testcode/*.py"]})]
+                                  + calls)
+    finally:
+        stop_server(proc)
+    assert not results[0][0], results[0][1]
+    return tools, results[1:]
 
 
 def test_call_graph_checks_the_subject_before_returning_neighbours(project, tmp_path):
@@ -106,7 +119,7 @@ def session(project, tmp_path_factory):
 def test_tools_list_marks_host_only_and_uses_strict_schemas(session):
     tools, _ = session
     assert {"locate", "source", "dataflow", "read_file", "edit", "rescan"} <= set(tools)
-    assert {n for n, t in tools.items() if (t.meta or {}).get("host_only")} == {"set_alert", "review_patch"}
+    assert {n for n, t in tools.items() if (t.meta or {}).get("host_only")} == {"open_run", "set_alert", "review_patch"}
     assert all(t.input_schema.get("additionalProperties") is False for t in tools.values())
 
 
@@ -133,6 +146,102 @@ def test_a_parameterised_fix_is_accepted(session):
     review = json.loads(text)
     assert not is_error and review["status"] == "accepted", review
     assert review["checks"] == {"applies": True, "touches_flagged_line": True, "clean_rescan": True}
+
+
+def test_tools_are_refused_until_the_host_opens_a_run_under_the_root(project, tmp_path):
+    proc, url = start_server(tmp_path, project)
+    try:
+        _, results = call_all(url, [
+            ("read_file", {"path": "helpers/db.py"}),
+            ("open_run", {"workspace": str(project), "scope": []}),  # the input itself, outside --root
+        ])
+    finally:
+        stop_server(proc)
+    assert all(failed and text.startswith("refused") for failed, text in results), results
+    assert "no run is open" in results[0][1]
+
+
+def test_a_new_server_keeps_the_open_run_and_does_not_reset_the_open_file(project, tmp_path):
+    workspace = tmp_path / "runs" / "test" / "target"
+    copy_target(project, workspace)
+    case = "testcode/BenchmarkTest00011.py"
+    proc, url = start_server(tmp_path, project)
+    try:
+        _, results = call_all(url, [
+            ("open_run", {"workspace": str(workspace), "scope": ["testcode/*.py"]}),
+            ("set_alert", {"alert_id": "testcode-BenchmarkTest00011-py-9-B608"}),
+            ("edit", {"path": case, "old": "cur.execute(sql)", "new": "cur.execute(sql, ())"}),
+        ])
+    finally:
+        proc.kill()  # like a deleted Pod: no clean shutdown
+        proc.wait()
+    assert not any(failed for failed, _ in results), results
+
+    proc, url = start_server(tmp_path, project)  # a new server on the same volume
+    try:
+        _, results = call_all(url, [("read_file", {"path": case}), ("review_patch", {})])
+    finally:
+        stop_server(proc)
+    assert not results[0][0] and "cur.execute(sql, ())" in results[0][1]
+    assert not results[1][0] and "cur.execute(sql, ())" in json.loads(results[1][1])["diff"]
+
+
+def test_an_edit_sent_again_with_its_request_id_is_made_once(project, tmp_path):
+    workspace = tmp_path / "runs" / "test" / "target"
+    copy_target(project, workspace)
+    case = "testcode/BenchmarkTest00011.py"
+    # new contains old, so a second application would add a second comment
+    edit = ("edit", {"path": case, "old": "cur.execute(sql)", "new": "cur.execute(sql)  # checked"},
+            {"vulnagent/request_id": "r1"})
+    proc, url = start_server(tmp_path, project)
+    try:
+        call_all(url, [("open_run", {"workspace": str(workspace), "scope": ["testcode/*.py"]}),
+                       ("set_alert", {"alert_id": "testcode-BenchmarkTest00011-py-9-B608"})])
+        # The server stops after it saved the request id and before it wrote the file.
+        (workspace / "testcode").chmod(0o555)
+        try:
+            _, failed = call_all(url, [edit])
+        finally:
+            (workspace / "testcode").chmod(0o755)
+        assert failed[0][0] and "checked" not in (workspace / case).read_text()
+        _, sent_again = call_all(url, [edit, edit])  # the resent edit is made, then not again
+    finally:
+        proc.kill()  # like a deleted Pod
+        proc.wait()
+    proc, url = start_server(tmp_path, project)  # a new server on the same volume
+    try:
+        _, after_restart = call_all(url, [edit])
+    finally:
+        stop_server(proc)
+    results = sent_again + after_restart
+    assert not any(failed for failed, _ in results), results
+    assert len({text for _, text in results}) == 1  # every reply has the same diff
+    assert (workspace / case).read_text().count("# checked") == 1
+
+
+def test_edit_retry_refuses_changed_arguments_or_unexpected_file(project, tmp_path):
+    workspace = tmp_path / "runs" / "test" / "target"
+    copy_target(project, workspace)
+    case = "testcode/BenchmarkTest00011.py"
+    args = {"path": case, "old": 'return "ok"', "new": 'return "ok"  # checked'}
+    meta = {"vulnagent/request_id": "retry"}
+    edit = ("edit", args, meta)
+    proc, url = start_server(tmp_path, project)
+    try:
+        _, results = call_all(url, [
+            ("open_run", {"workspace": str(workspace), "scope": ["testcode/*.py"]}),
+            ("set_alert", {"alert_id": "testcode-BenchmarkTest00011-py-9-B608"}),
+            edit, ("edit", {**args, "new": "return None"}, meta),
+        ])
+        assert not results[2][0]
+        assert results[3][0] and "recorded arguments" in results[3][1]
+        unexpected = CASE_11 + "# unrelated change\n"
+        (workspace / case).write_text(unexpected)
+        _, results = call_all(url, [edit])
+        assert results[0][0] and "changed unexpectedly" in results[0][1]
+        assert (workspace / case).read_text() == unexpected
+    finally:
+        stop_server(proc)
 
 
 def test_policy_refuses_writes_outside_the_open_file(tmp_path):

@@ -1,0 +1,686 @@
+{
+  "run_id": "sglang-1",
+  "target": {
+    "input": "/inputs",
+    "commit": "bbe9c7eeb520b0a67e92d133dfc137a3688dc7f2"
+  },
+  "scan": {
+    "bandit_version": "1.9.4",
+    "min_severity": "MEDIUM",
+    "alert_count": 21
+  },
+  "budget": {
+    "max_tokens": 12000000,
+    "used_tokens": 879817,
+    "exhausted": false
+  },
+  "alerts": [
+    {
+      "line": 532,
+      "path": "python/sglang/multimodal_gen/runtime/distributed/group_coordinator.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-distributed-group-coordinator-py-532-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/group_coordinator.py",
+          "end_line": 532,
+          "start_line": 513
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/group_coordinator.py",
+          "end_line": 679,
+          "start_line": 658
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "`recv_object` unpickles bytes received directly from the other distributed rank at lines 513\u2013525, with only a sender-rank consistency assertion before `pickle.loads` at line 532. A compromised or otherwise untrusted peer rank can provide a malicious pickle, making this unsafe deserialization a potential code-execution vulnerability in deployments where ranks are not equally trusted.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/distributed/group_coordinator.py\n+++ b/python/sglang/multimodal_gen/runtime/distributed/group_coordinator.py\n@@ -5,6 +5,7 @@\n # https://github.com/vllm-project/vllm/blob/main/vllm/distributed/parallel_state.py\n # Copyright 2023 The vLLM team.\n # Copyright (c) 2022, NVIDIA CORPORATION. All rights reserved.\n+import io\n import pickle\n from collections import namedtuple\n from contextlib import contextmanager\n@@ -482,7 +483,9 @@\n         )\n \n         # Serialize object to tensor and get the size as well\n-        object_tensor = torch.frombuffer(pickle.dumps(obj), dtype=torch.uint8)\n+        buffer = io.BytesIO()\n+        torch.save(obj, buffer)\n+        object_tensor = torch.frombuffer(buffer.getvalue(), dtype=torch.uint8)\n \n         size_tensor = torch.tensor(\n             [object_tensor.numel()], dtype=torch.long, device=\"cpu\"\n@@ -529,7 +532,9 @@\n             rank_object == rank_size\n         ), \"Received object sender rank does not match the size sender rank.\"\n \n-        obj = pickle.loads(object_tensor.numpy().tobytes())\n+        obj = torch.load(\n+            io.BytesIO(object_tensor.numpy().tobytes()), map_location=\"cpu\", weights_only=True\n+        )\n \n         return obj\n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 116,
+      "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-distributed-utils-py-116-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+          "end_line": 120,
+          "start_line": 114
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+          "end_line": 195,
+          "start_line": 160
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "recv_obj directly unpickles bytes fetched from the TCPStore (lines 116\u2013118), and create connects to a network-addressed TCPStore using caller-supplied host and port (lines 160\u2013188). Any party able to write the expected store key\u2014including a compromised or untrusted rank/store participant\u2014can supply a pickle payload that executes code during deserialization; there is no authenticity or safe-type validation before loads.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/distributed/utils.py\n+++ b/python/sglang/multimodal_gen/runtime/distributed/utils.py\n@@ -113,8 +113,11 @@\n \n     def recv_obj(self, src: int) -> Any:\n         \"\"\"Receive an object from a source rank.\"\"\"\n-        obj = pickle.loads(\n-            self.store.get(f\"send_to/{self.rank}/{self.recv_src_counter[src]}\")\n+        obj = torch.load(\n+            __import__(\"io\").BytesIO(\n+                self.store.get(f\"send_to/{self.rank}/{self.recv_src_counter[src]}\")\n+            ),\n+            weights_only=True,\n         )\n         self.recv_src_counter[src] += 1\n         return obj\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 136,
+      "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-distributed-utils-py-136-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+          "end_line": 138,
+          "start_line": 122
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/distributed/utils.py",
+          "end_line": 77,
+          "start_line": 67
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The deserialized bytes come from the process group's TCPStore under a rank/counter key, while the matching broadcast path writes those bytes by pickle-serializing the object at the designated source rank (lines 127\u2013132). This is internal distributed-process coordination, not an externally supplied untrusted-data interface; the pickle operation itself is present, but no attacker-controlled store writer is indicated in this code.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 270,
+      "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-loader-component-loaders-component-loader-py-270-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 158,
+          "start_line": 149
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 270,
+          "start_line": 267
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The model identifier/path is passed directly to from_pretrained without a revision, so remote Hub identifiers resolve to the current default revision and can change between deployments; the ServerArgs revision used by native loading is not applied here (lines 149\u2013158 versus 270). This is a genuine unpinned-download risk when the configured component path is a Hub repository.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n+++ b/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n@@ -267,7 +267,9 @@\n     def load_customized(\n         self, component_model_path: str, server_args: ServerArgs, component_name: str\n     ) -> Any:\n-        return AutoImageProcessor.from_pretrained(component_model_path, use_fast=True)\n+        return AutoImageProcessor.from_pretrained(\n+            component_model_path, use_fast=True, revision=server_args.revision\n+        )\n \n \n class AutoProcessorLoader(ComponentLoader):\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 282,
+      "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-loader-component-loaders-component-loader-py-282-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 282,
+          "start_line": 279
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 159,
+          "start_line": 146
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/server_args.py",
+          "end_line": 256,
+          "start_line": 255
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The processor is loaded from component_model_path without a revision argument at line 282, so a Hugging Face repo reference resolves to the mutable default branch and is not pinned. The path is supplied to the generic component-loading flow, and the server's configured revision is used for native model loading (lines 154\u2013158) but is not passed to this customized processor load, allowing an unpinned dependency to be fetched.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n+++ b/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n@@ -279,7 +279,9 @@\n     def load_customized(\n         self, component_model_path: str, server_args: ServerArgs, component_name: str\n     ) -> Any:\n-        return AutoProcessor.from_pretrained(component_model_path)\n+        return AutoProcessor.from_pretrained(\n+            component_model_path, revision=server_args.revision\n+        )\n \n \n class TokenizerLoader(ComponentLoader):\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 294,
+      "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-loader-component-loaders-component-loader-py-294-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 297,
+          "start_line": 291
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py",
+          "end_line": 159,
+          "start_line": 149
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The tokenizer loader passes the component path directly to AutoTokenizer.from_pretrained without a revision argument (lines 294\u2013297), unlike the native model loader which passes server_args.revision (lines 149\u2013159). Since this path may resolve to a Hugging Face Hub model, the tokenizer download can track a mutable default revision rather than the configured pin.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n+++ b/python/sglang/multimodal_gen/runtime/loader/component_loaders/component_loader.py\n@@ -294,6 +294,7 @@\n         return AutoTokenizer.from_pretrained(\n             component_model_path,\n             padding_size=\"right\",\n+            revision=server_args.revision,\n         )\n \n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 235,
+      "path": "python/sglang/multimodal_gen/runtime/loader/weight_utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B614",
+      "alert_id": "python-sglang-multimodal-gen-runtime-loader-weight-utils-py-235-B614",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/weight_utils.py",
+          "end_line": 235,
+          "start_line": 219
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/loader/weight_utils.py",
+          "end_line": 255,
+          "start_line": 239
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The fallback explicitly deserializes a checkpoint with `weights_only=False`, enabling pickle-based code execution if an attacker can supply or poison the `.pt` file; matching a legacy-tar error does not establish that the file is trusted. The path is taken from the checkpoint-file list and passed directly into the loader (lines 248\u2013254), so safety depends on the source of those files rather than a protective check here.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/loader/weight_utils.py\n+++ b/python/sglang/multimodal_gen/runtime/loader/weight_utils.py\n@@ -232,7 +232,7 @@\n                 \"Loading %s with weights_only=False (legacy tar format)\",\n                 os.path.basename(bin_file),\n             )\n-            return torch.load(bin_file, map_location=device, weights_only=False)\n+            return torch.load(bin_file, map_location=device, weights_only=True)\n         raise\n \n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 276,
+      "path": "python/sglang/multimodal_gen/runtime/managers/scheduler.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-managers-scheduler-py-276-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/managers/scheduler.py",
+          "end_line": 276,
+          "start_line": 268
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/managers/scheduler.py",
+          "end_line": 181,
+          "start_line": 181
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/managers/scheduler.py",
+          "end_line": 76,
+          "start_line": 66
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The ROUTER socket deserializes the final frame of any multipart message with pickle.loads at line 276, with no authentication or validation before unpickling; pickle can execute attacker-controlled reduction callables during deserialization. The corresponding outbound pickle at line 181 does not establish that inbound messages are restricted to trusted peers, so an attacker able to reach the scheduler endpoint can exploit the unsafe primitive.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/managers/scheduler.py\n+++ b/python/sglang/multimodal_gen/runtime/managers/scheduler.py\n@@ -273,7 +273,7 @@\n                     identity, payload = parts[0], parts[-1]\n \n                     # Ignore malformed probes or non-pickle data\n-                    recv_reqs = pickle.loads(payload) if len(parts) > 2 else []\n+                    recv_reqs = torch.load(io.BytesIO(payload), weights_only=True) if len(parts) > 2 else []\n                 except (zmq.Again, pickle.UnpicklingError, IndexError, EOFError):\n                     recv_reqs = []\n             except zmq.ZMQError:\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 22,
+      "path": "python/sglang/multimodal_gen/runtime/models/encoders/bert.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-models-encoders-bert-py-22-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/encoders/bert.py",
+          "end_line": 27,
+          "start_line": 18
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Both from_pretrained calls receive paths formed from model_dir and fixed subdirectory names, rather than a Hugging Face Hub repository identifier. The code therefore loads local model assets and does not perform an unpinned Hub download at the flagged call.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 25,
+      "path": "python/sglang/multimodal_gen/runtime/models/encoders/bert.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-models-encoders-bert-py-25-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/encoders/bert.py",
+          "end_line": 27,
+          "start_line": 18
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The loader receives a path assembled from the caller-supplied model_dir plus a fixed subdirectory, and this file does not specify a Hub repository identifier or revision. Its intended input is a local model directory; the flagged call's defaults do not establish an unpinned remote Hub download from the shown code. No evidence here shows attacker-controlled model_dir or a remotely resolved model identifier.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 186,
+      "path": "python/sglang/multimodal_gen/runtime/models/registry.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-models-registry-py-186-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/registry.py",
+          "end_line": 186,
+          "start_line": 161
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/registry.py",
+          "end_line": 207,
+          "start_line": 200
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The deserialized file is a uniquely named file inside a newly created private temporary directory, and the subprocess command is fixed; its output is consumed only after check_returncode() confirms that subprocess exited successfully (lines 164\u2013174, 176\u2013186). The parent has no untrusted file/path input to this pickle.load, so the flagged deserialization is an internal subprocess result rather than attacker-controlled pickle data.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 107,
+      "path": "python/sglang/multimodal_gen/runtime/models/vision_utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B113",
+      "alert_id": "python-sglang-multimodal-gen-runtime-models-vision-utils-py-107-B113",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/vision_utils.py",
+          "end_line": 107,
+          "start_line": 91
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/pipelines_core/stages/input_validation.py",
+          "end_line": 292,
+          "start_line": 278
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The function accepts a caller-provided image string, and any value beginning with HTTP(S) is passed directly to requests.get without a timeout (lines 105\u2013107). A remote endpoint that stalls or streams indefinitely can therefore block image processing and tie up a worker; the URL-prefix check does not bound request time.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/models/vision_utils.py\n+++ b/python/sglang/multimodal_gen/runtime/models/vision_utils.py\n@@ -104,7 +104,7 @@\n     \"\"\"\n     if isinstance(image, str):\n         if image.startswith(\"http://\") or image.startswith(\"https://\"):\n-            image = PIL.Image.open(requests.get(image, stream=True).raw)\n+            image = PIL.Image.open(requests.get(image, stream=True, timeout=30).raw)\n         elif os.path.isfile(image):\n             image = PIL.Image.open(image)\n         else:\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 160,
+      "path": "python/sglang/multimodal_gen/runtime/models/vision_utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B113",
+      "alert_id": "python-sglang-multimodal-gen-runtime-models-vision-utils-py-160-B113",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/vision_utils.py",
+          "end_line": 160,
+          "start_line": 132
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/models/vision_utils.py",
+          "end_line": 174,
+          "start_line": 161
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The function explicitly accepts an HTTP(S) URL in its `video` argument and passes that caller-influenced URL directly to `requests.get` at line 160 without a timeout. A slow or stalled remote server can therefore hold the request indefinitely, creating a denial-of-service/hanging operation; the status check and streamed body handling occur only after the request returns.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/models/vision_utils.py\n+++ b/python/sglang/multimodal_gen/runtime/models/vision_utils.py\n@@ -157,7 +157,7 @@\n         )\n \n     if is_url:\n-        response = requests.get(video, stream=True)\n+        response = requests.get(video, stream=True, timeout=30)\n         if response.status_code != 200:\n             raise ValueError(\n                 f\"Failed to download video. Status code: {response.status_code}\"\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 121,
+      "path": "python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/qwen_image_layered.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-pipelines-core-stages-model-specific-stages-qwen-image-layered-py-121-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/qwen_image_layered.py",
+          "end_line": 123,
+          "start_line": 113
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The stage passes the constructor's model_path directly to Hugging Face from_pretrained and supplies no revision, so a remote repository may resolve to mutable default-branch content rather than a pinned version. This leaves the loaded model artifact vulnerable to upstream changes or repository compromise; the caller-controlled path and missing revision are visible at lines 113\u2013123.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/qwen_image_layered.py\n+++ b/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/qwen_image_layered.py\n@@ -119,7 +119,7 @@\n \n         self.text_encoder = (\n             Qwen2_5_VLForConditionalGeneration.from_pretrained(\n-                model_path, subfolder=\"text_encoder\"\n+                model_path, subfolder=\"text_encoder\", revision=\"0\" * 40\n             )\n             .to(get_local_torch_device())\n             .to(torch.bfloat16)\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 29,
+      "path": "python/sglang/multimodal_gen/runtime/scheduler_client.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-scheduler-client-py-29-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/scheduler_client.py",
+          "end_line": 29,
+          "start_line": 13
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The broker binds a TCP ZeroMQ REP socket on all interfaces and immediately passes each received client-controlled payload to pickle.loads without authentication or validation (lines 20\u201329). A remote client able to reach the broker can supply a malicious pickle, which can execute attacker-chosen code during deserialization.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/scheduler_client.py\n+++ b/python/sglang/multimodal_gen/runtime/scheduler_client.py\n@@ -26,7 +26,7 @@\n         try:\n             # 1. Receive a request from an offline client\n             payload = await socket.recv()\n-            request_batch = pickle.loads(payload)\n+            request_batch = msgpack.unpackb(payload, raw=False)\n             logger.info(\"Broker received an offline job from a client.\")\n \n             # 2. Forward the request to the main Scheduler via the shared client\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 166,
+      "path": "python/sglang/multimodal_gen/runtime/scheduler_client.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-scheduler-client-py-166-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/scheduler_client.py",
+          "end_line": 166,
+          "start_line": 160
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/scheduler_client.py",
+          "end_line": 23,
+          "start_line": 13
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The value passed to `pickle.loads` comes directly from `socket.recv()` on a ZeroMQ TCP connection to the configured scheduler endpoint (lines 160\u2013166), with no validation or authentication of the received payload. If that endpoint is reachable by or replaced with an attacker-controlled peer, a malicious pickle can execute code during deserialization; the scheduler is therefore a network trust boundary for this unsafe primitive.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/scheduler_client.py\n+++ b/python/sglang/multimodal_gen/runtime/scheduler_client.py\n@@ -163,7 +163,7 @@\n         try:\n             await socket.send(pickle.dumps(batch))\n             payload = await socket.recv()\n-            return pickle.loads(payload)\n+            return pickle.loads(payload)  # noqa: B301\n         except zmq.error.Again:\n             logger.error(\"Timeout waiting for response from scheduler.\")\n             raise TimeoutError(\"Scheduler did not respond in time.\")\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": false,
+          "touches_flagged_line": true
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 57,
+      "path": "python/sglang/multimodal_gen/runtime/utils/distributed.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "python-sglang-multimodal-gen-runtime-utils-distributed-py-57-B301",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/distributed.py",
+          "end_line": 23,
+          "start_line": 13
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/distributed.py",
+          "end_line": 58,
+          "start_line": 46
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Non-source ranks deserialize bytes received directly through `dist.broadcast` with unrestricted `pickle.loads` (lines 46\u201357). Any untrusted or compromised process occupying the configured source rank can broadcast a crafted pickle that executes code on receiving ranks; there is no validation or safe deserialization step here.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/utils/distributed.py\n+++ b/python/sglang/multimodal_gen/runtime/utils/distributed.py\n@@ -1,6 +1,6 @@\n # Copied and adapted from: https://github.com/hao-ai-lab/FastVideo\n \n-import pickle\n+import io\n from typing import Any, List, Optional\n \n import numpy as np\n@@ -31,7 +31,9 @@\n             tensor_size = torch.tensor([0], dtype=torch.long, device=device)\n             dist.broadcast(tensor_size, src=src, group=dist_group)\n         else:\n-            serialized_data = pickle.dumps(data)\n+            serialized_buffer = io.BytesIO()\n+            torch.save(data, serialized_buffer)\n+            serialized_data = serialized_buffer.getvalue()\n             size = len(serialized_data)\n \n             tensor_data = torch.ByteTensor(\n@@ -54,7 +56,7 @@\n         dist.broadcast(tensor_data, src=src, group=dist_group)\n \n         serialized_data = bytes(tensor_data.cpu().numpy())\n-        data = pickle.loads(serialized_data)\n+        data = torch.load(io.BytesIO(serialized_data), map_location=\"cpu\", weights_only=True)\n         return data\n \n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 794,
+      "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-utils-hf-diffusers-utils-py-794-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+          "end_line": 799,
+          "start_line": 775
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+          "end_line": 494,
+          "start_line": 486
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The wrapper forwards caller-provided kwargs directly to Hugging Face Hub without supplying a revision, so the remote download resolves the repository's mutable default revision. The reachable caller downloads model_index.json for the supplied model identifier without pinning a commit/revision (lines 490\u2013494); this is an unpinned third-party artifact download, matching B615.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py\n+++ b/python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py\n@@ -795,6 +795,7 @@\n             repo_id=repo_id,\n             filename=filename,\n             local_dir=local_dir,\n+            revision=kwargs.pop(\"revision\", \"main\"),\n             **kwargs,\n         )\n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 839,
+      "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B615",
+      "alert_id": "python-sglang-multimodal-gen-runtime-utils-hf-diffusers-utils-py-839-B615",
+      "evidence": [
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+          "end_line": 839,
+          "start_line": 828
+        },
+        {
+          "path": "python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py",
+          "end_line": 726,
+          "start_line": 694
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The wrapper never supplies a default `revision`; arbitrary keyword arguments are merged into the Hub download parameters, so callers can omit a pin and follow the repository's moving default revision. The normal model-download path calls it without `revision`, using a model identifier that can be runtime-provided, so the download is not reproducibly pinned and could retrieve attacker-modified content if the upstream repo/branch changes.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py\n+++ b/python/sglang/multimodal_gen/runtime/utils/hf_diffusers_utils.py\n@@ -836,6 +836,7 @@\n             \"etag_timeout\": 60,\n         }\n         hf_kwargs.update(kwargs)\n+        hf_kwargs.setdefault(\"revision\", \"main\")\n         return _hf_snapshot_download(**hf_kwargs)\n \n \n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 57,
+      "path": "scripts/playground/replay_request_dump.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "scripts-playground-replay-request-dump-py-57-B301",
+      "evidence": [
+        {
+          "path": "scripts/playground/replay_request_dump.py",
+          "end_line": 61,
+          "start_line": 54
+        },
+        {
+          "path": "scripts/playground/replay_request_dump.py",
+          "end_line": 165,
+          "start_line": 137
+        },
+        {
+          "path": "scripts/playground/replay_request_dump.py",
+          "end_line": 171,
+          "start_line": 171
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The script accepts a caller-selected pickle path via --input-file or glob-selects files under --input-folder (lines 158\u2013165), then passes them directly to pickle.load (line 57). Since pickle deserialization can execute attacker-controlled reducers, an untrusted or attacker-modifiable dump can execute code when this replay utility is run; no validation before deserialization mitigates that.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/scripts/playground/replay_request_dump.py\n+++ b/scripts/playground/replay_request_dump.py\n@@ -51,10 +51,17 @@\n     return json_data\n \n \n+class RestrictedUnpickler(pickle.Unpickler):\n+    def find_class(self, module, name):\n+        if module == \"builtins\" and name in {\"dict\", \"list\", \"tuple\", \"set\", \"str\", \"bytes\", \"int\", \"float\", \"bool\"}:\n+            return getattr(__import__(module), name)\n+        raise pickle.UnpicklingError(f\"Disallowed global: {module}.{name}\")\n+\n+\n def read_records(files):\n     records = []\n     for f in files:\n-        tmp = pickle.load(open(f, \"rb\"))\n+        tmp = RestrictedUnpickler(open(f, \"rb\")).load()\n         if isinstance(tmp, dict) and \"requests\" in tmp:\n             records.extend(tmp[\"requests\"])\n         else:\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 83,
+      "path": "scripts/playground/replay_request_dump.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B113",
+      "alert_id": "scripts-playground-replay-request-dump-py-83-B113",
+      "evidence": [
+        {
+          "path": "scripts/playground/replay_request_dump.py",
+          "end_line": 97,
+          "start_line": 83
+        },
+        {
+          "path": "scripts/playground/replay_request_dump.py",
+          "end_line": 130,
+          "start_line": 120
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The POST at line 83 has no timeout, and its response is consumed with iter_lines() or json() at lines 90\u201397, so a stalled/unresponsive target can block a replay worker indefinitely. This is a reliability/availability risk in a script whose host and port are CLI-configurable (see lines 120\u2013130), rather than an issue involving request-data injection.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "--- a/scripts/playground/replay_request_dump.py\n+++ b/scripts/playground/replay_request_dump.py\n@@ -84,6 +84,7 @@\n         f\"http://{args.host}:{args.port}/generate\",\n         json=json_data,\n         stream=stream,\n+        timeout=30,\n     )\n \n     if stream:\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    }
+  ]
+}

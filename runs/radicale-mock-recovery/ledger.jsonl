@@ -1,0 +1,25 @@
+{"call_id": "call-00001", "run_id": "radicale-mock-recovery", "alert_id": "radicale-auth-oauth2-py-60-B113", "attempt": 1, "status": "call_started", "ts": 1797218492.9537537}
+{"call_id": "call-00001", "run_id": "radicale-mock-recovery", "alert_id": "radicale-auth-oauth2-py-60-B113", "attempt": 1, "status": "call_finished", "ts": 1797218493.5537102, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00002", "run_id": "radicale-mock-recovery", "alert_id": "radicale-auth-oauth2-py-60-B113", "attempt": 1, "status": "call_started", "ts": 1797218541.4730752}
+{"call_id": "call-00002", "run_id": "radicale-mock-recovery", "alert_id": "radicale-auth-oauth2-py-60-B113", "attempt": 1, "status": "call_finished", "ts": 1797218544.4905007, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00003", "run_id": "radicale-mock-recovery", "alert_id": "radicale-hook-email-init-py-227-B324", "attempt": 1, "status": "call_started", "ts": 1797218545.6019442}
+{"call_id": "call-00003", "run_id": "radicale-mock-recovery", "alert_id": "radicale-hook-email-init-py-227-B324", "attempt": 1, "status": "call_finished", "ts": 1797218546.1110718, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00004", "run_id": "radicale-mock-recovery", "alert_id": "radicale-hook-email-init-py-227-B324", "attempt": 2, "status": "call_started", "ts": 1797218548.2230365}
+{"call_id": "call-00005", "run_id": "radicale-mock-recovery", "alert_id": "radicale-hook-email-init-py-227-B324", "attempt": 3, "status": "call_started", "ts": 1797218561.2447429}
+{"call_id": "call-00005", "run_id": "radicale-mock-recovery", "alert_id": "radicale-hook-email-init-py-227-B324", "attempt": 3, "status": "call_finished", "ts": 1797218561.8459044, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00006", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-131-B301", "attempt": 3, "status": "call_started", "ts": 1797218561.978697}
+{"call_id": "call-00006", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-131-B301", "attempt": 3, "status": "call_finished", "ts": 1797218562.4880579, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00007", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-208-B301", "attempt": 3, "status": "call_started", "ts": 1797218562.616936}
+{"call_id": "call-00007", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-208-B301", "attempt": 3, "status": "call_finished", "ts": 1797218563.1256099, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00008", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-316-B301", "attempt": 3, "status": "call_started", "ts": 1797218563.2539535}
+{"call_id": "call-00008", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-316-B301", "attempt": 3, "status": "call_finished", "ts": 1797218563.76012, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00009", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-374-B301", "attempt": 3, "status": "call_started", "ts": 1797218563.9299312}
+{"call_id": "call-00009", "run_id": "radicale-mock-recovery", "alert_id": "radicale-sharing-files-py-374-B301", "attempt": 3, "status": "call_finished", "ts": 1797218564.4380379, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00010", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-cache-py-109-B301", "attempt": 3, "status": "call_started", "ts": 1797218564.582616}
+{"call_id": "call-00010", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-cache-py-109-B301", "attempt": 3, "status": "call_finished", "ts": 1797218565.08951, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00011", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-history-py-53-B301", "attempt": 3, "status": "call_started", "ts": 1797218565.2200527}
+{"call_id": "call-00011", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-history-py-53-B301", "attempt": 3, "status": "call_finished", "ts": 1797218565.7343137, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00012", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-lock-py-102-B602", "attempt": 3, "status": "call_started", "ts": 1797218565.8755593}
+{"call_id": "call-00012", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-lock-py-102-B602", "attempt": 3, "status": "call_finished", "ts": 1797218566.3810697, "usage": {"input": 2000, "output": 100}}
+{"call_id": "call-00013", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-sync-py-79-B301", "attempt": 3, "status": "call_started", "ts": 1797218566.5021198}
+{"call_id": "call-00013", "run_id": "radicale-mock-recovery", "alert_id": "radicale-storage-multifilesystem-sync-py-79-B301", "attempt": 3, "status": "call_finished", "ts": 1797218567.011314, "usage": {"input": 2000, "output": 100}}

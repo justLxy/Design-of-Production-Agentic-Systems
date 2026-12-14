@@ -1,0 +1,249 @@
+[vulnagent] restored /work/runs/radicale-kills/target with alert radicale-sharing-files-py-131-B301
+INFO:     Started server process [11]
+INFO:     Waiting for application startup.
+[12/14/26 01:59:17] INFO     StreamableHTTP       streamable_http_manager.py:162
+                             session manager                                    
+                             started                                            
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     10.244.0.1:43562 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.17:41970 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 01:59:19] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.17:41970 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:52068 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:52076 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:37794 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:35396 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 01:59:33] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:35396 - "POST /mcp HTTP/1.1" 202 Accepted
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:35398 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:35398 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:35398 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:37802 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:37812 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:35016 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:35026 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:36174 - "GET /healthz HTTP/1.1" 200 OK
+[vulnagent] CLDK ready: 533 callables (the whole project) in 37 s
+[12/14/26 01:59:53] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:35398 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:36188 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:36200 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:00] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:01] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:02] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:44212 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:04] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:05] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:07] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:44224 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:09] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:10] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:12] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:57196 - "GET /healthz HTTP/1.1" 200 OK
+[12/14/26 02:00:13] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 3                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+[12/14/26 02:00:15] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 3                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:57200 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:57214 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:18] INFO     Terminating session: None    streamable_http.py:855
+[12/14/26 02:00:20] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 3                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:22] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:45154 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:23] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:24] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:26] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:27] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:45158 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:30] INFO     Terminating session: None    streamable_http.py:855
+[12/14/26 02:00:32] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 4                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:44894 - "GET /healthz HTTP/1.1" 200 OK
+[12/14/26 02:00:33] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 3                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:35] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:44910 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:44926 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:38] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:42] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:46414 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:43] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:46] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:48] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:46426 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:50] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:52] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:52750 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:54] INFO     Terminating session: None    streamable_http.py:855
+[12/14/26 02:00:56] INFO     Tool 'edit' failed: 'Error executing  server.py:453
+                             tool edit: refused: old occurs 3                   
+                             times in radicale/sharing/files.py;                
+                             it must occur exactly once'                        
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:52754 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:00:57] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:52760 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:01] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:57362 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:03] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:04] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:06] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:07] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:57378 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:09] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:10] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:11] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:13] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:37802 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:15] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:37804 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:17] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:37806 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:18] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:19] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:20] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:22] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:40878 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:24] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:25] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:26] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:27] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:40882 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:28] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:30] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:32] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:47126 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:35] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:47130 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:37] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:47144 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:38] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+                    INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:39] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:40] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:42] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:56436 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.19:48354 - "POST /mcp HTTP/1.1" 200 OK
+[12/14/26 02:01:44] INFO     Terminating session: None    streamable_http.py:855
+INFO:     10.244.0.1:56438 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:44190 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:44206 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:44210 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:37230 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.1:37240 - "GET /healthz HTTP/1.1" 200 OK

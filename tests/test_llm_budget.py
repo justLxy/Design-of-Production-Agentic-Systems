@@ -42,7 +42,7 @@ class FakeOpenAI:
 
 def client_for(response, **kwargs) -> tuple[ModelClient, FakeOpenAI]:
     fake = FakeOpenAI(response)
-    return ModelClient("openai", "gpt-6-luna", 4000, client=fake, **kwargs), fake
+    return ModelClient("openai-compatible", "gpt-6-luna", 4000, client=fake, **kwargs), fake
 
 
 def test_usage_maps_provider_counters_without_a_total():
@@ -79,16 +79,16 @@ def test_a_truncated_reply_reports_why():
     assert reply.finish_reason == "max_output_tokens" and reply.text == ""
 
 
-def test_only_the_openai_provider_is_supported():
+def test_only_the_openai_compatible_provider_is_supported():
     with pytest.raises(ValueError):
-        ModelClient("anthropic", "x", 100, client=object())
+        ModelClient("openai", "x", 100, client=object())
 
 
 def test_budget_charges_input_plus_output_but_not_cache(tmp_path):
     trace = Trace(tmp_path / "trace.jsonl", "t")
     budget = Budget(max_tokens=10_000, output_allowance=100, trace=trace)
-    trace.model_call("a1", "classifier", "gpt-6-luna", {"input": 1000, "output": 200, "cache_read": 900})
-    trace.model_call("a1", "classifier", "gpt-6-luna", {"input": 1500, "output": 300, "cache_read": 1200})
+    trace.model_call("a1", "classifier", "gpt-6-luna", {"input": 1000, "output": 200, "cache_read": 900}, "call-1")
+    trace.model_call("a1", "classifier", "gpt-6-luna", {"input": 1500, "output": 300, "cache_read": 1200}, "call-2")
     assert budget.used == 3000
     assert budget.remaining == 7000
 

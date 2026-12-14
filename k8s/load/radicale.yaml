@@ -1,0 +1,36 @@
+# Copies the pinned Radicale source to the input PVC, without .git. It replaces the
+# target that the PVC held before, so run it before the Radicale runs.
+#   kubectl delete job load-inputs --ignore-not-found
+#   kubectl apply -f k8s/load/radicale.yaml
+#   kubectl wait --for=condition=complete job/load-inputs --timeout=20m
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-inputs
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: alpine/git:2.56.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              git init -q /tmp/src
+              cd /tmp/src
+              git fetch -q --depth 1 https://github.com/Kozea/Radicale eff8027f3dc4910be1659ee71f4b4a454ade5a8c
+              git -c advice.detachedHead=false checkout -q FETCH_HEAD
+              rm -rf .git
+              find /inputs -mindepth 1 -delete
+              cp -a . /inputs/
+              echo eff8027f3dc4910be1659ee71f4b4a454ade5a8c > /inputs/.pinned-commit
+          volumeMounts:
+            - name: inputs
+              mountPath: /inputs
+      volumes:
+        - name: inputs
+          persistentVolumeClaim:
+            claimName: inputs

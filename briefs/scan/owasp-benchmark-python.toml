@@ -1,5 +1,6 @@
 [scan]
-paths = ["testcode/BenchmarkTest000*.py"]
+paths = ["testcode/*.py"]
 exclude = []
 min_severity = "MEDIUM"
 bandit_version = "1.9.4"
+max_alerts = 500

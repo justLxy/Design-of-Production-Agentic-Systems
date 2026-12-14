@@ -1,0 +1,26 @@
+1797218493.015795 request 1 radicale/auth/oauth2.py 60
+10.244.0.13 - - [14/Dec/2026 03:21:33] "POST /v1/responses HTTP/1.1" 200 -
+1797218541.484335 request 2 radicale/auth/oauth2.py 60
+10.244.0.13 - - [14/Dec/2026 03:22:24] "POST /v1/responses HTTP/1.1" 200 -
+1797218545.6077921 request 3 radicale/hook/email/__init__.py 227
+10.244.0.13 - - [14/Dec/2026 03:22:26] "POST /v1/responses HTTP/1.1" 200 -
+1797218548.2668202 request 4 radicale/hook/email/__init__.py 227
+1797218561.282954 request 5 radicale/hook/email/__init__.py 227
+10.244.0.16 - - [14/Dec/2026 03:22:41] "POST /v1/responses HTTP/1.1" 200 -
+1797218561.9833865 request 6 radicale/sharing/files.py 131
+10.244.0.16 - - [14/Dec/2026 03:22:42] "POST /v1/responses HTTP/1.1" 200 -
+1797218562.6210449 request 7 radicale/sharing/files.py 208
+10.244.0.16 - - [14/Dec/2026 03:22:43] "POST /v1/responses HTTP/1.1" 200 -
+1797218563.2580395 request 8 radicale/sharing/files.py 316
+10.244.0.16 - - [14/Dec/2026 03:22:43] "POST /v1/responses HTTP/1.1" 200 -
+1797218563.9357789 request 9 radicale/sharing/files.py 374
+10.244.0.13 - - [14/Dec/2026 03:22:44] "POST /v1/responses HTTP/1.1" 200 -
+10.244.0.16 - - [14/Dec/2026 03:22:44] "POST /v1/responses HTTP/1.1" 200 -
+1797218564.5862324 request 10 radicale/storage/multifilesystem/cache.py 109
+10.244.0.16 - - [14/Dec/2026 03:22:45] "POST /v1/responses HTTP/1.1" 200 -
+1797218565.228099 request 11 radicale/storage/multifilesystem/history.py 53
+10.244.0.16 - - [14/Dec/2026 03:22:45] "POST /v1/responses HTTP/1.1" 200 -
+1797218565.8789873 request 12 radicale/storage/multifilesystem/lock.py 102
+10.244.0.16 - - [14/Dec/2026 03:22:46] "POST /v1/responses HTTP/1.1" 200 -
+1797218566.505481 request 13 radicale/storage/multifilesystem/sync.py 79
+10.244.0.16 - - [14/Dec/2026 03:22:47] "POST /v1/responses HTTP/1.1" 200 -

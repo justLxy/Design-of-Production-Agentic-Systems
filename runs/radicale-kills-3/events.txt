@@ -1,0 +1,156 @@
+LAST SEEN   TYPE      REASON                    OBJECT                                  MESSAGE
+23m         Normal    Starting                  node/kind-control-plane                 
+23m         Normal    Starting                  node/kind-control-plane                 Starting kubelet.
+23m         Normal    NodeAllocatableEnforced   node/kind-control-plane                 Updated Node Allocatable limit across pods
+23m         Normal    NodeHasSufficientMemory   node/kind-control-plane                 Node kind-control-plane status is now: NodeHasSufficientMemory
+23m         Normal    NodeHasNoDiskPressure     node/kind-control-plane                 Node kind-control-plane status is now: NodeHasNoDiskPressure
+23m         Normal    NodeHasSufficientPID      node/kind-control-plane                 Node kind-control-plane status is now: NodeHasSufficientPID
+23m         Normal    RegisteredNode            node/kind-control-plane                 Node kind-control-plane event: Registered Node kind-control-plane in Controller
+23m         Normal    NodeReady                 node/kind-control-plane                 Node kind-control-plane status is now: NodeReady
+23m         Normal    Scheduled                 pod/probe                               Successfully assigned default/probe to kind-control-plane
+23m         Normal    Pulling                   pod/probe                               Pulling image "busybox:1.37"
+23m         Normal    Pulled                    pod/probe                               Successfully pulled image "busybox:1.37" in 1.226s (1.226s including waiting). Image size: 1911395 bytes.
+23m         Normal    Created                   pod/probe                               Container created
+23m         Normal    Started                   pod/probe                               Container started
+22m         Normal    Killing                   pod/probe                               Stopping container probe
+21m         Normal    Provisioning              persistentvolumeclaim/inputs            External provisioner is provisioning volume for claim "default/inputs"
+21m         Normal    Provisioning              persistentvolumeclaim/work              External provisioner is provisioning volume for claim "default/work"
+21m         Normal    Provisioning              persistentvolumeclaim/data-postgres-0   External provisioner is provisioning volume for claim "default/data-postgres-0"
+21m         Normal    WaitForFirstConsumer      persistentvolumeclaim/data-postgres-0   waiting for first consumer to be created before binding
+21m         Normal    ScalingReplicaSet         deployment/mcp                          Scaled up replica set mcp-66d94fc86c from 0 to 1
+21m         Normal    WaitForFirstConsumer      persistentvolumeclaim/inputs            waiting for first consumer to be created before binding
+21m         Normal    SuccessfulCreate          replicaset/mcp-66d94fc86c               Created pod: mcp-66d94fc86c-cxtmq
+21m         Normal    WaitForFirstConsumer      persistentvolumeclaim/work              waiting for first consumer to be created before binding
+21m         Normal    SuccessfulCreate          statefulset/postgres                    Create Claim data-postgres-0 Pod postgres-0 in StatefulSet postgres success
+21m         Normal    ExternalProvisioning      persistentvolumeclaim/inputs            Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+21m         Normal    ExternalProvisioning      persistentvolumeclaim/work              Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+21m         Normal    ExternalProvisioning      persistentvolumeclaim/data-postgres-0   Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+21m         Normal    ProvisioningSucceeded     persistentvolumeclaim/work              Successfully provisioned volume pvc-577d8e2f-df53-42f5-ae15-8ebe9e7a281a
+21m         Normal    ProvisioningSucceeded     persistentvolumeclaim/inputs            Successfully provisioned volume pvc-9c336cb3-49ea-42d2-9624-f85114c04fed
+21m         Normal    Scheduled                 pod/postgres-0                          Successfully assigned default/postgres-0 to kind-control-plane
+21m         Normal    ProvisioningSucceeded     persistentvolumeclaim/data-postgres-0   Successfully provisioned volume pvc-3be6d547-1fd1-4a5f-8d65-807869c0df7c
+21m         Normal    Pulling                   pod/postgres-0                          Pulling image "postgres:17-alpine"
+21m         Normal    Scheduled                 pod/mcp-66d94fc86c-cxtmq                Successfully assigned default/mcp-66d94fc86c-cxtmq to kind-control-plane
+21m         Normal    Started                   pod/mcp-66d94fc86c-cxtmq                Container started
+21m         Normal    Pulled                    pod/mcp-66d94fc86c-cxtmq                Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+21m         Normal    Created                   pod/mcp-66d94fc86c-cxtmq                Container created
+21m         Warning   Unhealthy                 pod/postgres-0                          Readiness probe failed: /run/postgresql:5432 - no response
+21m         Normal    Pulled                    pod/postgres-0                          Successfully pulled image "postgres:17-alpine" in 5.549s (5.549s including waiting). Image size: 117899454 bytes.
+21m         Normal    Created                   pod/postgres-0                          Container created
+21m         Normal    Started                   pod/postgres-0                          Container started
+21m         Normal    Scheduled                 pod/load-inputs-4lk8k                   Successfully assigned default/load-inputs-4lk8k to kind-control-plane
+21m         Normal    SuccessfulCreate          job/load-inputs                         Created pod: load-inputs-4lk8k
+21m         Normal    Pulling                   pod/load-inputs-4lk8k                   Pulling image "alpine/git:2.56.1"
+21m         Normal    Created                   pod/load-inputs-4lk8k                   Container created
+21m         Normal    Pulled                    pod/load-inputs-4lk8k                   Successfully pulled image "alpine/git:2.56.1" in 2.136s (2.136s including waiting). Image size: 38075025 bytes.
+21m         Normal    Started                   pod/load-inputs-4lk8k                   Container started
+21m         Normal    Completed                 job/load-inputs                         Job completed
+21m         Normal    Created                   pod/agent-test                          Container created
+21m         Normal    Pulled                    pod/agent-test                          Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+21m         Normal    Scheduled                 pod/agent-test                          Successfully assigned default/agent-test to kind-control-plane
+21m         Normal    Started                   pod/agent-test                          Container started
+21m         Normal    Scheduled                 pod/load-inputs-l2fzp                   Successfully assigned default/load-inputs-l2fzp to kind-control-plane
+21m         Normal    Created                   pod/load-inputs-l2fzp                   Container created
+21m         Normal    SuccessfulCreate          job/load-inputs                         Created pod: load-inputs-l2fzp
+21m         Normal    Pulled                    pod/load-inputs-l2fzp                   Container image "alpine/git:2.56.1" already present on machine and can be accessed by the pod
+21m         Normal    Started                   pod/load-inputs-l2fzp                   Container started
+21m         Normal    Completed                 job/load-inputs                         Job completed
+21m         Normal    Pulled                    pod/agent-ccwrq                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+21m         Normal    SuccessfulCreate          job/agent                               Created pod: agent-ccwrq
+21m         Normal    Scheduled                 pod/agent-ccwrq                         Successfully assigned default/agent-ccwrq to kind-control-plane
+21m         Normal    Created                   pod/agent-ccwrq                         Container created
+21m         Normal    Started                   pod/agent-ccwrq                         Container started
+20m         Normal    Started                   pod/agent-ccwrq                         Container started
+20m         Normal    Created                   pod/agent-ccwrq                         Container created
+20m         Normal    Pulled                    pod/agent-ccwrq                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+20m         Warning   BackOff                   pod/agent-ccwrq                         Back-off restarting failed container agent in pod agent-ccwrq_default(202ece3b-2fc8-4fd4-b1bf-c76b01c9def5)
+20m         Normal    SuccessfulCreate          job/agent                               Created pod: agent-xfwg7
+20m         Normal    Scheduled                 pod/agent-xfwg7                         Successfully assigned default/agent-xfwg7 to kind-control-plane
+20m         Normal    Started                   pod/agent-xfwg7                         Container started
+20m         Normal    Created                   pod/agent-xfwg7                         Container created
+20m         Normal    Pulled                    pod/agent-xfwg7                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+20m         Normal    Started                   pod/agent-xfwg7                         Container started
+20m         Normal    Created                   pod/agent-xfwg7                         Container created
+20m         Normal    Pulled                    pod/agent-xfwg7                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+15m         Normal    Completed                 job/agent                               Job completed
+14m         Normal    Scheduled                 pod/load-inputs-mlfkt                   Successfully assigned default/load-inputs-mlfkt to kind-control-plane
+14m         Normal    SuccessfulCreate          job/load-inputs                         Created pod: load-inputs-mlfkt
+14m         Normal    Pulled                    pod/load-inputs-mlfkt                   Container image "alpine/git:2.56.1" already present on machine and can be accessed by the pod
+14m         Normal    Created                   pod/load-inputs-mlfkt                   Container created
+14m         Normal    Started                   pod/load-inputs-mlfkt                   Container started
+14m         Normal    Completed                 job/load-inputs                         Job completed
+14m         Normal    Started                   pod/agent-jdz5c                         Container started
+14m         Normal    Created                   pod/agent-jdz5c                         Container created
+14m         Normal    Pulled                    pod/agent-jdz5c                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+14m         Normal    Scheduled                 pod/agent-jdz5c                         Successfully assigned default/agent-jdz5c to kind-control-plane
+14m         Normal    SuccessfulCreate          job/agent                               Created pod: agent-jdz5c
+13m         Normal    Pulled                    pod/agent-jdz5c                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+13m         Normal    Created                   pod/agent-jdz5c                         Container created
+13m         Normal    Started                   pod/agent-jdz5c                         Container started
+12m         Normal    SuccessfulCreate          replicaset/mcp-66d94fc86c               Created pod: mcp-66d94fc86c-dfb6g
+12m         Normal    Killing                   pod/mcp-66d94fc86c-cxtmq                Stopping container mcp
+12m         Normal    Started                   pod/mcp-66d94fc86c-dfb6g                Container started
+12m         Normal    Created                   pod/mcp-66d94fc86c-dfb6g                Container created
+12m         Normal    Pulled                    pod/mcp-66d94fc86c-dfb6g                Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+12m         Normal    Scheduled                 pod/mcp-66d94fc86c-dfb6g                Successfully assigned default/mcp-66d94fc86c-dfb6g to kind-control-plane
+12m         Normal    Killing                   pod/agent-jdz5c                         Stopping container agent
+12m         Normal    Pulled                    pod/agent-pzjrr                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+12m         Normal    Scheduled                 pod/agent-pzjrr                         Successfully assigned default/agent-pzjrr to kind-control-plane
+12m         Normal    Started                   pod/agent-pzjrr                         Container started
+12m         Normal    SuccessfulCreate          job/agent                               Created pod: agent-pzjrr
+12m         Normal    Created                   pod/agent-pzjrr                         Container created
+12m         Normal    Started                   pod/agent-pzjrr                         Container started
+12m         Normal    Created                   pod/agent-pzjrr                         Container created
+12m         Normal    Pulled                    pod/agent-pzjrr                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+11m         Normal    Killing                   pod/postgres-0                          Stopping container postgres
+11m         Normal    Pulled                    pod/postgres-0                          Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+11m         Normal    Scheduled                 pod/postgres-0                          Successfully assigned default/postgres-0 to kind-control-plane
+11m         Normal    Created                   pod/postgres-0                          Container created
+11m         Normal    Started                   pod/postgres-0                          Container started
+10m         Normal    Completed                 job/agent                               Job completed
+8m19s       Normal    Started                   pod/agent-v87vr                         Container started
+8m19s       Normal    Created                   pod/agent-v87vr                         Container created
+8m19s       Normal    Pulled                    pod/agent-v87vr                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+8m19s       Normal    Scheduled                 pod/agent-v87vr                         Successfully assigned default/agent-v87vr to kind-control-plane
+8m19s       Normal    SuccessfulCreate          job/agent                               Created pod: agent-v87vr
+8m18s       Normal    Pulled                    pod/agent-v87vr                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+8m18s       Normal    Created                   pod/agent-v87vr                         Container created
+8m18s       Normal    Started                   pod/agent-v87vr                         Container started
+8m15s       Normal    Started                   pod/mcp-66d94fc86c-7jqdt                Container started
+8m15s       Normal    Pulled                    pod/mcp-66d94fc86c-7jqdt                Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+8m15s       Normal    Killing                   pod/mcp-66d94fc86c-dfb6g                Stopping container mcp
+8m15s       Normal    SuccessfulCreate          replicaset/mcp-66d94fc86c               Created pod: mcp-66d94fc86c-7jqdt
+8m15s       Normal    Scheduled                 pod/mcp-66d94fc86c-7jqdt                Successfully assigned default/mcp-66d94fc86c-7jqdt to kind-control-plane
+8m15s       Normal    Created                   pod/mcp-66d94fc86c-7jqdt                Container created
+7m47s       Warning   Unhealthy                 pod/mcp-66d94fc86c-dfb6g                Readiness probe failed: Get "http://10.244.0.18:8000/healthz": dial tcp 10.244.0.18:8000: connect: connection refused
+5m3s        Normal    Completed                 job/agent                               Job completed
+4m13s       Normal    Pulled                    pod/agent-4dg6w                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+4m13s       Normal    Created                   pod/agent-4dg6w                         Container created
+4m13s       Normal    Started                   pod/agent-4dg6w                         Container started
+4m13s       Normal    Scheduled                 pod/agent-4dg6w                         Successfully assigned default/agent-4dg6w to kind-control-plane
+4m13s       Normal    SuccessfulCreate          job/agent                               Created pod: agent-4dg6w
+3m10s       Normal    Started                   pod/agent-4dg6w                         Container started
+3m10s       Normal    Created                   pod/agent-4dg6w                         Container created
+3m10s       Normal    Pulled                    pod/agent-4dg6w                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+2m54s       Normal    Killing                   pod/agent-4dg6w                         Stopping container agent
+2m44s       Normal    Started                   pod/agent-ks5nn                         Container started
+2m44s       Normal    SuccessfulCreate          job/agent                               Created pod: agent-ks5nn
+2m44s       Normal    Scheduled                 pod/agent-ks5nn                         Successfully assigned default/agent-ks5nn to kind-control-plane
+2m44s       Normal    Pulled                    pod/agent-ks5nn                         Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+2m44s       Normal    Created                   pod/agent-ks5nn                         Container created
+2m43s       Normal    Created                   pod/agent-ks5nn                         Container created
+2m43s       Normal    Started                   pod/agent-ks5nn                         Container started
+2m43s       Normal    Pulled                    pod/agent-ks5nn                         Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+2m18s       Normal    Killing                   pod/postgres-0                          Stopping container postgres
+2m17s       Normal    Scheduled                 pod/postgres-0                          Successfully assigned default/postgres-0 to kind-control-plane
+2m17s       Normal    SuccessfulCreate          statefulset/postgres                    Create Pod postgres-0 in StatefulSet postgres successful
+2m17s       Normal    Pulled                    pod/postgres-0                          Container image "postgres:17-alpine" already present on machine and can be accessed by the pod
+2m17s       Normal    Started                   pod/postgres-0                          Container started
+2m17s       Normal    Created                   pod/postgres-0                          Container created
+117s        Normal    Killing                   pod/mcp-66d94fc86c-7jqdt                Stopping container mcp
+117s        Normal    Scheduled                 pod/mcp-66d94fc86c-7jqvh                Successfully assigned default/mcp-66d94fc86c-7jqvh to kind-control-plane
+117s        Normal    Pulled                    pod/mcp-66d94fc86c-7jqvh                Container image "vulnagent:hw3" already present on machine and can be accessed by the pod
+117s        Normal    SuccessfulCreate          replicaset/mcp-66d94fc86c               Created pod: mcp-66d94fc86c-7jqvh
+117s        Normal    Created                   pod/mcp-66d94fc86c-7jqvh                Container created
+117s        Normal    Started                   pod/mcp-66d94fc86c-7jqvh                Container started
+10s         Normal    Completed                 job/agent                               Job completed

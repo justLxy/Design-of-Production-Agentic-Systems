@@ -1,0 +1,349 @@
+{
+  "run_id": "radicale-kills",
+  "target": {
+    "input": "/inputs",
+    "commit": "eff8027f3dc4910be1659ee71f4b4a454ade5a8c"
+  },
+  "scan": {
+    "bandit_version": "1.9.4",
+    "min_severity": "MEDIUM",
+    "alert_count": 10
+  },
+  "budget": {
+    "max_tokens": 12000000,
+    "used_tokens": 629485,
+    "exhausted": false
+  },
+  "alerts": [
+    {
+      "line": 60,
+      "path": "radicale/auth/oauth2.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B113",
+      "alert_id": "radicale-auth-oauth2-py-60-B113",
+      "evidence": [
+        {
+          "path": "radicale/auth/oauth2.py",
+          "end_line": 48,
+          "start_line": 44
+        },
+        {
+          "path": "radicale/auth/oauth2.py",
+          "end_line": 69,
+          "start_line": 59
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The OAuth login path performs a synchronous `requests.post` with no timeout (lines 60\u201362), so a stalled or nonresponsive configured token endpoint can block authentication requests indefinitely and exhaust server request-handling capacity. The endpoint is configuration-driven, but the availability risk arises from the unbounded network wait rather than attacker control of the URL.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "--- a/radicale/auth/oauth2.py\n+++ b/radicale/auth/oauth2.py\n@@ -58,7 +58,7 @@\n \n             req_headers = {\"Content-Type\": \"application/x-www-form-urlencoded\"}\n             response = requests.post(\n-                self._endpoint, data=req_params, headers=req_headers\n+                self._endpoint, data=req_params, headers=req_headers, timeout=30\n             )\n             if (\n                 response.status_code == requests.codes.ok\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": null,
+          "touches_flagged_line": false
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 227,
+      "path": "radicale/hook/email/__init__.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "radicale-hook-email-init-py-227-B324",
+      "evidence": [
+        {
+          "path": "radicale/hook/email/__init__.py",
+          "end_line": 227,
+          "start_line": 222
+        },
+        {
+          "path": "radicale/hook/email/__init__.py",
+          "end_line": 250,
+          "start_line": 229
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "SHA-1 is used only as a deterministic digest to compare two in-memory event-detail dictionaries, not for authentication, integrity, signatures, or adversarial collision resistance. The inputs are the corresponding event fields and the result is only a changed/not-changed comparison (lines 229\u2013250), so this is not a security-dependent use of SHA-1.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 131,
+      "path": "radicale/sharing/files.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-131-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 99,
+          "start_line": 95
+        },
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 134,
+          "start_line": 127
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "`database_get_sharing` opens the selected on-disk sharing file and directly calls `pickle.load` without validating or authenticating its contents (lines 127\u2013131). If an attacker can modify files in the sharing database directory, unpickling can execute attacker-controlled code; the path is derived from `PathOrToken`, but the file contents remain untrusted if that storage is writable by an attacker.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/sharing/files.py\n+++ b/radicale/sharing/files.py\n@@ -128,7 +128,7 @@\n         with self._storage.acquire_lock(\"r\", User):\n             # read file\n             with open(sharing_config_file, \"rb\") as fb:\n-                (version, row) = pickle.load(fb)\n+                (version, row) = pickle.loads(fb.read())\n \n             if version != DB_VERSION:\n                 return {\"status\": \"error\"}\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": false,
+          "touches_flagged_line": true
+        },
+        "status": "rejected"
+      }
+    },
+    {
+      "line": 208,
+      "path": "radicale/sharing/files.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-208-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 208,
+          "start_line": 201
+        },
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 281,
+          "start_line": 257
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "`database_list_sharing` opens each regular file in the configured share database and passes its contents directly to `pickle.load` at lines 201\u2013208, with no integrity or trust validation before unpickling. Since pickle deserialization can execute attacker-controlled reducers, anyone able to place or modify a file in that database can trigger code execution when listing shares; the application\u2019s own writes at lines 257\u2013281 do not constrain externally modified files.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/sharing/files.py\n+++ b/radicale/sharing/files.py\n@@ -15,7 +15,7 @@\n # along with Radicale.  If not, see <http://www.gnu.org/licenses/>.\n \n import os\n-import pickle\n+import json\n import urllib\n from typing import Union\n \n@@ -205,7 +205,7 @@\n                     logger.trace(\"sharing/%s/list: check file: %r\", ShareType, entry.name)\n                     # read file\n                     with open(entry, \"rb\") as fb:\n-                        (version, row) = pickle.load(fb)\n+                        (version, row) = json.loads(fb.read())\n \n                     if version != DB_VERSION:\n                         # skip\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 316,
+      "path": "radicale/sharing/files.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-316-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 318,
+          "start_line": 307
+        },
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 18,
+          "start_line": 18
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Line 316 directly deserializes a pickle from the sharing database file, so a crafted file can execute code during loading; the version check at line 318 occurs only after deserialization. The file is on disk rather than directly supplied as a request parameter, but its contents are not authenticated or otherwise validated before being unpickled, making the primitive unsafe if an attacker can modify the database file.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/sharing/files.py\n+++ b/radicale/sharing/files.py\n@@ -26,6 +26,11 @@\n \"\"\" File 'database' based sharing by token or map \"\"\"\n \n DB_VERSION: str = \"1\"\n+\n+\n+class _SafeUnpickler(pickle.Unpickler):\n+    def find_class(self, module: str, name: str) -> object:\n+        raise pickle.UnpicklingError(\"global objects are not allowed\")\n \n \n class Sharing(sharing.BaseSharing):\n@@ -313,7 +318,7 @@\n         with self._storage.acquire_lock(\"w\", OwnerOrUser, path=sharing_config_file):\n             # read file\n             with open(sharing_config_file, \"rb\") as fb:\n-                (version, row) = pickle.load(fb)\n+                (version, row) = _SafeUnpickler(fb).load()\n \n             if version != DB_VERSION:\n                 return {\"status\": \"error\"}\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 374,
+      "path": "radicale/sharing/files.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-374-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 376,
+          "start_line": 365
+        },
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 19,
+          "start_line": 17
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "This directly deserializes a pickle from the sharing database file with unrestricted pickle.load, which can execute attacker-controlled reduction code before the version check at line 376. The file is derived from a share token/path and read under the storage lock, but those controls do not authenticate or validate the pickle contents; a party able to tamper with the database file can trigger code execution when this operation runs.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/sharing/files.py\n+++ b/radicale/sharing/files.py\n@@ -26,6 +26,11 @@\n \"\"\" File 'database' based sharing by token or map \"\"\"\n \n DB_VERSION: str = \"1\"\n+\n+\n+class _SafeUnpickler(pickle.Unpickler):\n+    def find_class(self, module: str, name: str) -> object:\n+        raise pickle.UnpicklingError(\"global objects are not allowed\")\n \n \n class Sharing(sharing.BaseSharing):\n@@ -371,7 +376,7 @@\n         with self._storage.acquire_lock(\"w\", User, path=sharing_config_file):\n             # read file\n             with open(sharing_config_file, \"rb\") as fb:\n-                (version, row) = pickle.load(fb)\n+                (version, row) = _SafeUnpickler(fb).load()\n \n             if version != DB_VERSION:\n                 return {\"status\": \"error\"}\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 109,
+      "path": "radicale/storage/multifilesystem/cache.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-cache-py-109-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/cache.py",
+          "end_line": 100,
+          "start_line": 84
+        },
+        {
+          "path": "radicale/storage/multifilesystem/cache.py",
+          "end_line": 113,
+          "start_line": 103
+        },
+        {
+          "path": "radicale/storage/multifilesystem/get.py",
+          "end_line": 68,
+          "start_line": 55
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The loader unpickles a cache file directly before checking the cache hash (lines 108\u2013110); the hash comparison cannot prevent pickle's code-execution behavior during deserialization. Although the matching writer generates these files locally (lines 84\u2013100), they reside alongside the filesystem-backed collection and an attacker able to plant/modify a cache file can trigger the unsafe load through the normal item retrieval path. This is therefore a potential vulnerability dependent on cache-directory integrity.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/storage/multifilesystem/cache.py\n+++ b/radicale/storage/multifilesystem/cache.py\n@@ -106,7 +106,7 @@\n         path = os.path.join(cache_folder, href)\n         try:\n             with open(path, \"rb\") as f:\n-                hash_, *remainder = pickle.load(f)\n+                hash_, *remainder = __import__(\"json\").load(f)\n                 if hash_ and hash_ == cache_hash:\n                     if self._storage._debug_cache_actions is True:\n                         logger.debug(\"Item cache match     : %r with hash %r\", path, cache_hash)\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 53,
+      "path": "radicale/storage/multifilesystem/history.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-history-py-53-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/history.py",
+          "end_line": 53,
+          "start_line": 45
+        },
+        {
+          "path": "radicale/storage/multifilesystem/history.py",
+          "end_line": 73,
+          "start_line": 63
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The deserialized file is a local history cache entry, and this same code writes it using pickle.dump with only the item's etag and a derived history etag (lines 64\u201372); it is not an untrusted-input serialization path absent an attacker able to modify server-side cache files. The alert is therefore not a vulnerability in the code shown.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 102,
+      "path": "radicale/storage/multifilesystem/lock.py",
+      "label": 1,
+      "status": "classified",
+      "test_id": "B602",
+      "alert_id": "radicale-storage-multifilesystem-lock-py-102-B602",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/lock.py",
+          "end_line": 103,
+          "start_line": 80
+        },
+        {
+          "path": "radicale/config.py",
+          "end_line": 569,
+          "start_line": 566
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "The configured storage hook is executed as a shell command (`shell=True`, lines 98\u2013103), and its template is interpolated with request-derived `path`, `to_path`, and `request` values (lines 80\u201391). Although those substitutions are shell-quoted, the hook itself is an administrator-configured command; shell execution is intentional, but attacker-controlled value substitution is materially mitigated by quoting. However `user` is also quoted and no remaining untrusted content reaches command unquoted, so mark? The shell-enabled configured hook alone is not a vulnerability absent untrusted hook configuration.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "--- a/radicale/storage/multifilesystem/lock.py\n+++ b/radicale/storage/multifilesystem/lock.py\n@@ -99,7 +99,7 @@\n                         command, stdin=subprocess.DEVNULL,\n                         stdout=subprocess.PIPE if debug else subprocess.DEVNULL,\n                         stderr=subprocess.PIPE if debug else subprocess.DEVNULL,\n-                        shell=True, universal_newlines=True, preexec_fn=preexec_fn,\n+                        shell=False, universal_newlines=True, preexec_fn=preexec_fn,\n                         cwd=self._filesystem_folder, creationflags=creationflags)\n                 except Exception as e:\n                     logger.error(\"Execution of storage hook not successful on 'Popen': %s\" % e)\n",
+        "checks": {
+          "applies": true,
+          "clean_rescan": true,
+          "touches_flagged_line": true
+        },
+        "status": "accepted"
+      }
+    },
+    {
+      "line": 79,
+      "path": "radicale/storage/multifilesystem/sync.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-sync-py-79-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/sync.py",
+          "end_line": 54,
+          "start_line": 39
+        },
+        {
+          "path": "radicale/storage/multifilesystem/sync.py",
+          "end_line": 79,
+          "start_line": 70
+        },
+        {
+          "path": "radicale/storage/multifilesystem/sync.py",
+          "end_line": 100,
+          "start_line": 93
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "The deserialized bytes come from the server's local sync-token cache, not from the client-provided token: the token name is strictly restricted to 64 lowercase hexadecimal characters (lines 39\u201345, 52\u201354), and that name only selects a file under the storage cache directory (lines 70\u201379). The cache state is written by this code via pickle.dump (lines 93\u2013100); no attacker-controlled request value reaches the pickle stream, so this is not an exploitable untrusted-deserialization path absent compromise of the server's cache filesystem.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    }
+  ]
+}

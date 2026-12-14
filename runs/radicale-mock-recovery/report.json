@@ -1,0 +1,289 @@
+{
+  "run_id": "radicale-mock-recovery",
+  "target": {
+    "input": "/inputs",
+    "commit": "eff8027f3dc4910be1659ee71f4b4a454ade5a8c"
+  },
+  "scan": {
+    "bandit_version": "1.9.4",
+    "min_severity": "MEDIUM",
+    "alert_count": 10
+  },
+  "budget": {
+    "max_tokens": 12000000,
+    "used_tokens": 25200,
+    "exhausted": false
+  },
+  "alerts": [
+    {
+      "line": 60,
+      "path": "radicale/auth/oauth2.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B113",
+      "alert_id": "radicale-auth-oauth2-py-60-B113",
+      "evidence": [
+        {
+          "path": "radicale/auth/oauth2.py",
+          "end_line": 60,
+          "start_line": 60
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "LOW",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 227,
+      "path": "radicale/hook/email/__init__.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B324",
+      "alert_id": "radicale-hook-email-init-py-227-B324",
+      "evidence": [
+        {
+          "path": "radicale/hook/email/__init__.py",
+          "end_line": 227,
+          "start_line": 227
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 131,
+      "path": "radicale/sharing/files.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-131-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 131,
+          "start_line": 131
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 208,
+      "path": "radicale/sharing/files.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-208-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 208,
+          "start_line": 208
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 316,
+      "path": "radicale/sharing/files.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-316-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 316,
+          "start_line": 316
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 374,
+      "path": "radicale/sharing/files.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-sharing-files-py-374-B301",
+      "evidence": [
+        {
+          "path": "radicale/sharing/files.py",
+          "end_line": 374,
+          "start_line": 374
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 109,
+      "path": "radicale/storage/multifilesystem/cache.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-cache-py-109-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/cache.py",
+          "end_line": 109,
+          "start_line": 109
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 53,
+      "path": "radicale/storage/multifilesystem/history.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-history-py-53-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/history.py",
+          "end_line": 53,
+          "start_line": 53
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 102,
+      "path": "radicale/storage/multifilesystem/lock.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B602",
+      "alert_id": "radicale-storage-multifilesystem-lock-py-102-B602",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/lock.py",
+          "end_line": 102,
+          "start_line": 102
+        }
+      ],
+      "severity": "HIGH",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    },
+    {
+      "line": 79,
+      "path": "radicale/storage/multifilesystem/sync.py",
+      "label": 0,
+      "status": "classified",
+      "test_id": "B301",
+      "alert_id": "radicale-storage-multifilesystem-sync-py-79-B301",
+      "evidence": [
+        {
+          "path": "radicale/storage/multifilesystem/sync.py",
+          "end_line": 79,
+          "start_line": 79
+        }
+      ],
+      "severity": "MEDIUM",
+      "rationale": "Scripted recovery test only.",
+      "confidence": "HIGH",
+      "remediation": {
+        "diff": "",
+        "checks": {
+          "applies": null,
+          "clean_rescan": null,
+          "touches_flagged_line": null
+        },
+        "status": "skipped"
+      }
+    }
+  ]
+}

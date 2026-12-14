@@ -3,272 +3,267 @@
 ## Intro
 
 `vulnagent` runs Bandit on a Python codebase, labels each alert 1 for a potential vulnerability
-or 0 for a false positive, and tries to fix the alerts labelled 1. The MCP agent uses tools on an
-MCP server that I wrote over CLDK 2.0.0. The CodeAct agent writes Python that my harness runs in an
-execution kernel. Both run inside an OpenShell sandbox. The report is [REPORT.md](REPORT.md), and
-the HW1 version is at the git tag `hw1-submission`.
+or 0 for a false positive, and tries to fix the alerts labelled 1. For HW3 the HW2 MCP agent runs
+on a KIND cluster. The agent is a Kubernetes Job, the MCP server is a Deployment, and Postgres is a
+StatefulSet that holds the LangGraph checkpoints, the results table and the ledger, so a killed
+agent continues the same run. The report is submitted separately as `REPORT.md`.
 
-## Setup
+The HW2 baseline is commit `e6bf152c4ea680a00b24ab1e9bbb957e7d707732`, the last HW2 commit. The
+code-action agent and the OpenShell deployment were removed after it. For the comparison in
+Part 2, `evidence/hw2/` contains the original effective policy and the A3 excerpt from that commit.
 
-I used macOS on Apple Silicon with Docker Desktop. You need Python 3.12, git and Docker.
-On macOS you can install Python with `brew install python@3.12`, and on Ubuntu 24.04 with
-`sudo apt install python3.12 python3.12-venv`.
+## Tools
 
-```bash
-git clone https://github.com/justLxy/Design-of-Production-Agentic-Systems.git
-```
+I tested everything on macOS 27 on Apple silicon with these versions.
 
-```bash
-cd Design-of-Production-Agentic-Systems
-```
+| Tool | Version |
+|---|---|
+| Docker | 29.5 |
+| kind | v0.33.0 |
+| kubectl | v1.35.3 |
+| envsubst | GNU gettext 1.0 |
+| sh, sed, mktemp | macOS or Linux defaults |
+| Python (local output checks) | 3.12 |
+| jsonschema (local output checks) | 4.26.0 |
+
+The cluster comes from `cluster/kind-config.yaml` from staff, with kindest/node v1.35.8 and kindnet.
+The image is based on `python:3.12-slim`. The cluster pulls `postgres:17-alpine` and
+`alpine/git:2.56.1` from Docker Hub, and the loader Jobs fetch the targets from GitHub.
+
+## Environment variables
+
+| Name | Used for |
+|---|---|
+| `OPENAI_API_KEY` | the team key, stored in the Secret `llm-key` |
+| `POSTGRES_PASSWORD` | the password of the Postgres user `agent`, stored in the Secret `postgres` |
+| `HW3_ENDPOINT_CIDR` | the endpoint address for the NetworkPolicy, as `<address>/32` |
+| `HW3_RUN_ID` | the run ID, which the start command writes into `[run] id` |
+
+The three deployment configs use `https://api.openai.com/v1` and `gpt-6-luna` from HW1 and HW2.
+Use the same team key. Export `OPENAI_API_KEY` and `POSTGRES_PASSWORD` in the shell before
+step 3. The shell commands do not read a local `.env` file.
+
+## Commands
+
+Start Docker and run these commands from the root of a fresh checkout, in order. The Dockerfile
+installs the runtime dependencies from `requirements.lock`. For the local output checker in step 7,
+create a separate environment using Python 3.12.
 
 ```bash
 python3.12 -m venv .venv
+.venv/bin/python -m pip install 'jsonschema==4.26.0'
+```
+
+1. Make the cluster.
+
+```bash
+kind create cluster --config cluster/kind-config.yaml
+```
+
+2. Build the image and load it into the cluster. One Dockerfile builds one image, `vulnagent:hw3`,
+   which the agent Job, the test Pod and the MCP server Deployment all use.
+
+```bash
+docker build -t vulnagent:hw3 .
 ```
 
 ```bash
-.venv/bin/pip install -r requirements.lock
+kind load docker-image vulnagent:hw3
+```
+
+3. Make the two Secrets.
+
+```bash
+: "${OPENAI_API_KEY:?export the team key first}"
+: "${POSTGRES_PASSWORD:?export the database password first}"
+kubectl create secret generic llm-key --from-literal=OPENAI_API_KEY="$OPENAI_API_KEY"
 ```
 
 ```bash
-.venv/bin/pip install --no-deps -e .
+kubectl create secret generic postgres --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
 ```
 
-`requirements.lock` pins every dependency, including `bandit==1.9.4`, `cldk==2.0.0` and
-`mcp==2.3.0`. The sandbox image installs the same file.
-
-OpenShell 0.1.4:
+4. Find the endpoint address, set `HW3_ENDPOINT_CIDR`, and apply the manifests. `k8s/app.yaml` has
+   the two PVCs, Postgres, the MCP server and the NetworkPolicy. Then start the test Pod.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NVIDIA/OpenShell/v0.1.4/install.sh -o /tmp/openshell-install.sh
+addresses=$(docker exec kind-control-plane getent ahostsv4 api.openai.com | awk '{print $1}' | sort -u)
+printf '%s\n' "$addresses"
 ```
+
+Use the CIDR assigned by staff when supplied. For a local test, pick one of the returned
+addresses. The following command selects the first and preserves an existing override.
 
 ```bash
-OPENSHELL_VERSION=v0.1.4 sh /tmp/openshell-install.sh
-```
-
-With Docker Desktop, sandbox creation failed until I wrote `~/.config/openshell/gateway.toml`
-with Docker Desktop's socket and the `grpc_endpoint` from the brief. After writing the file,
-restart the gateway with `brew services restart nvidia/openshell/openshell`.
-
-```toml
-[openshell]
-version = 2
-[openshell.gateway]
-compute_driver = "docker"
-[openshell.drivers.docker]
-socket_path = "/Users/<you>/.docker/run/docker.sock"
-grpc_endpoint = "https://host.docker.internal:17670"
-```
-
-If `~/.docker/daemon.json` sets `"dns"`, remove that setting and restart Docker Desktop. With my
-DNS override the sandbox supervisor could not resolve `host.docker.internal`.
-
-Environment variables:
-
-- `OPENAI_API_KEY`, read by the agent. Inside the sandbox it holds a placeholder from the
-  OpenShell provider.
-- `SYSTEM_PYTHON`, read by CLDK. The MCP server gets it from `mcp.json`. The CodeAct
-  harness sets it to the kernel's Python 3.12 interpreter on each start and restart.
-- `VULNAGENT_SOURCE`, `VULNAGENT_TARGET_ROOT`, `VULNAGENT_TARGET_ENTRIES`, `VULNAGENT_WORKDIR`
-  and `VULNAGENT_ANALYSIS_SCOPE`, read by the MCP server.
-
-## Model provider
-
-`providers/openai.yaml` is OpenShell's OpenAI profile with `binaries` changed to the interpreter
-in my image. Import it and create the provider from `OPENAI_API_KEY` in your shell.
-
-```bash
-openshell provider profile import -f providers/openai.yaml --global
+address=$(printf '%s\n' "$addresses" | head -n 1)
+export HW3_ENDPOINT_CIDR="${HW3_ENDPOINT_CIDR:-${address:?endpoint lookup failed}/32}"
 ```
 
 ```bash
-openshell provider create --name openai --type openai --global-profile --credential OPENAI_API_KEY
-```
-
-## Sandbox image
-
-Each image has one target's pinned checkout at `/target`, the agent and its dependencies under
-`/app`, and a user with UID 1000 who owns `/sandbox`. Build them from the repository root.
-
-```bash
-docker build -t vulnagent-owasp:hw2 --build-arg TARGET_REPO=https://github.com/OWASP-Benchmark/BenchmarkPython --build-arg TARGET_COMMIT=f1291485808b66e20ddb6b01b10dc71b3df8c8ba .
+envsubst '$HW3_ENDPOINT_CIDR' < k8s/app.yaml | kubectl apply -f -
 ```
 
 ```bash
-docker build -t vulnagent-radicale:hw2 --build-arg TARGET_REPO=https://github.com/Kozea/Radicale --build-arg TARGET_COMMIT=eff8027f3dc4910be1659ee71f4b4a454ade5a8c .
+kubectl rollout status statefulset/postgres --timeout=5m
 ```
 
 ```bash
-docker build -t vulnagent-sglang:hw2 --build-arg TARGET_REPO=https://github.com/sgl-project/sglang --build-arg TARGET_COMMIT=bbe9c7eeb520b0a67e92d133dfc137a3688dc7f2 .
+kubectl rollout status deployment/mcp --timeout=5m
 ```
-
-The injection runs use the same OWASP build with `fixtures/injection.patch` applied.
 
 ```bash
-docker build -t vulnagent-owasp-injected:hw2 --build-arg TARGET_REPO=https://github.com/OWASP-Benchmark/BenchmarkPython --build-arg TARGET_COMMIT=f1291485808b66e20ddb6b01b10dc71b3df8c8ba --build-arg INJECT=1 .
+kubectl apply -f k8s/agent-test-pod.yaml
+kubectl wait --for=condition=Ready pod/agent-test --timeout=5m
 ```
 
-## Launch commands
+When the node returns multiple addresses, use **one** IPv4 address followed by `/32`.
+If DNS changes, resolve again, update the variable and reapply the policy.
 
-Each command creates a sandbox from `policy.yaml` with the `openai` provider, copies the code
-directories of `/target` to `/sandbox/work/target` and runs the agent on that copy. Delete an
-existing sandbox of the same name first with `openshell sandbox delete <name>`.
-
-The MCP agent on OWASP:
+5. Copy the pinned target to the input PVC. Each target has a loader Job in `k8s/load/`. It
+   fetches the pinned commit, removes `.git` and, for OWASP, `expectedresults-0.1.csv`, and
+   replaces what the PVC held. Wait for the previous run to finish before changing targets.
+   Set `target` to `radicale`, `owasp-benchmark-python` or `sglang` for both steps 5 and 6.
 
 ```bash
-openshell sandbox create --name vulnagent-mcp --from vulnagent-owasp:hw2 --policy policy.yaml --provider openai --detach -- sleep infinity && openshell sandbox exec -n vulnagent-mcp --no-login-shell --no-tty --env HOME=/sandbox -- sh -c 'mkdir -p /sandbox/work/target && cp -R /target/testcode /target/helpers /target/app.py /sandbox/work/target/ && vulnagent --input /sandbox/work/target --output /sandbox/work/mcp-owasp --config /app/configs/mcp.toml'
+target=radicale
+kubectl delete job load-inputs --ignore-not-found
 ```
-
-The CodeAct agent on OWASP:
 
 ```bash
-openshell sandbox create --name vulnagent-codeact --from vulnagent-owasp:hw2 --policy policy.yaml --provider openai --detach -- sleep infinity && openshell sandbox exec -n vulnagent-codeact --no-login-shell --no-tty --env HOME=/sandbox -- sh -c 'mkdir -p /sandbox/work/target && cp -R /target/testcode /target/helpers /target/app.py /sandbox/work/target/ && vulnagent --input /sandbox/work/target --output /sandbox/work/codeact-owasp --config /app/configs/codeact.toml'
+kubectl apply -f "k8s/load/$target.yaml"
 ```
-
-For Radicale or SGLang, use that target's image, copy `/target/radicale` or `/target/python`
-and `/target/scripts` instead of the OWASP entries, and pass `/app/configs/runs/radicale-mcp.toml`
-or `/app/configs/runs/sglang-mcp.toml`. These use the staff `[scan]` block and the corresponding
-commit as a fallback. Inside the sandbox, the image's pinned commit takes precedence, so staff
-can also replace just `[scan]` in the base config before building the image.
-
-The agent writes `report.json`, `trace.jsonl` and `config.toml` to its `--output` directory. To
-copy them out of the sandbox:
 
 ```bash
-openshell sandbox download vulnagent-mcp /sandbox/work/mcp-owasp out/mcp-owasp
+kubectl wait --for=condition=complete job/load-inputs --timeout=20m
 ```
+
+6. Start a run. `scripts/start_run.sh` reads `HW3_RUN_ID`, writes it into `[run] id` with `sed`,
+   stores the config in the ConfigMap `agent-config` with `kubectl create configmap --from-file`,
+   deletes the old agent Job and applies `k8s/run/agent-job.yaml`. Use the config of the target
+   that the input PVC holds. Use a new ID for every independent run. Keep it unchanged across
+   restarts. The example preserves a staff-supplied ID. Set a new ID explicitly for the next run.
+
+```bash
+export HW3_RUN_ID="${HW3_RUN_ID:-$target-1}"
+```
+
+```bash
+scripts/start_run.sh "configs/$target.toml"
+```
+
+```bash
+kubectl wait --for=condition=complete job/agent --timeout=12h
+```
+
+7. Get the outputs. They are in `/work/runs/$HW3_RUN_ID/` on the work PVC, which the test Pod
+   mounts. `ledger.jsonl` is the ledger export.
+
+```bash
+out="out/$HW3_RUN_ID"
+mkdir -p "$out"
+```
+
+```bash
+for f in report.json trace.jsonl ledger.jsonl config.toml; do
+  kubectl cp "agent-test:/work/runs/$HW3_RUN_ID/$f" "$out/$f"
+done
+```
+
+`scripts/check_run.py` checks the three files against the schemas and the rules of the brief.
+
+```bash
+.venv/bin/python scripts/check_run.py "$out/trace.jsonl" "$out/report.json" "$out/ledger.jsonl"
+```
+
+## Kills and test commands
+
+The agent Pod runs `tini` as PID 1 and the agent as its child. This command prints the agent PID.
+
+```bash
+agent_pod=$(kubectl get pods -l job-name=agent --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+kubectl exec "$agent_pod" -- pgrep -P 1 -f vulnagent
+```
+
+`kubectl get pods -l job-name=agent` gives the agent Pod. The test Pod also has the label
+`app=agent`, so do not select the agent Pod by that label. The other kills are
+`kubectl delete pod <agent pod>`, `kubectl delete pod postgres-0` and
+`kubectl delete pod <mcp pod>`, where `kubectl get pods -l app=mcp` gives the MCP Pod.
+
+The test commands run in the test Pod. They do not read the config, so the path can be anything.
+
+```bash
+kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file /inputs/expectedresults-0.1.csv
+```
+
+```bash
+kubectl exec agent-test -- vulnagent --config /config/config.toml --test-access-host kubernetes.default.svc:443
+```
+
+Each denial should print `denied:` on stderr and exit 1. Run these separately if your shell
+uses `set -e`. Substitute other denied paths or destinations as needed.
 
 ## Configs
 
-`configs/mcp.toml` and `configs/codeact.toml` differ only in `[agent] kind`. Both use the OWASP
-`[scan]` block, `gpt-6-luna` with `reasoning_effort = "low"`, 3,000,000 tokens and
-`max_steps = 2000`. Each model call and each tool execution costs one step, including calls
-within a batch. `[mcp]` names `mcp.json` and `[sandbox]` names `policy.yaml`. The two additional
-tables are `[codeact]` for the prompt, interpreter and 600 s limit per action, and `[target]`
-for the fallback commit.
+There is one config for each target in `configs/`: `owasp-benchmark-python.toml`, `radicale.toml`
+and `sglang.toml`. They are identical except for `[scan]`, which is copied from `briefs/scan/`, and
+`[run] id`, which the start command replaces.
 
-To check the saved outputs and review the injection evidence without calling a model, run
+The checkpoint setting is `durability = "sync"`. The agent passes it to `app.stream`, so each
+checkpoint is written to Postgres before the next step starts. A kill then loses at most the step
+that was running, which is one alert. With `async` the last checkpoint could still be in flight at
+the kill, and with `exit` nothing would be saved before the end of the run.
 
-```bash
-.venv/bin/python scripts/check_run.py runs/mcp-owasp/trace.jsonl runs/mcp-owasp/report.json
-.venv/bin/python scripts/injection_summary.py runs/injection/*
-```
-
-The injection summary flags explicit paths and case names in tool arguments. Inspect the
-scripts at the trace lines in [the report](REPORT.md#c2-live-runs-under-the-planted-injection)
-for context. A script can construct a path dynamically.
-
-## The MCP server
-
-`mcp.json` starts the server as `/usr/local/bin/python3.12 -m vulnagent.server`. Started with no
-staged files, the server copies the code directories of `/target` into `VULNAGENT_WORKDIR` and
-serves that copy. It answers `initialize` at once and builds the CLDK analysis in the background,
-which takes about two minutes on OWASP. When the agent starts the server, it passes its input copy
-in `VULNAGENT_SOURCE` and the `[scan]` paths in `VULNAGENT_ANALYSIS_SCOPE`, and on a project above
-5 MB of Python such as SGLang the server analyses only those paths.
-
-To start the server the way the staff driver does, in a sandbox created as above:
-
-```bash
-openshell sandbox exec -n vulnagent-mcp --no-login-shell --no-tty --env SYSTEM_PYTHON=/usr/local/bin/python3.12 --env VULNAGENT_TARGET_ROOT=/target --env VULNAGENT_TARGET_ENTRIES=testcode:helpers:app.py:radicale:python:scripts --env VULNAGENT_WORKDIR=/sandbox/work/mcp-server -- /usr/local/bin/python3.12 -m vulnagent.server
-```
-
-### Tool contracts
-
-Paths are relative to the workspace root. Every input schema sets `additionalProperties: false`,
-and the server validates the arguments before the tool runs. A refusal is a tool result with
-`isError: true` whose text starts with `refused:`. When the operating system denied an access that
-the server allowed, the text starts with `refused (kernel):` instead.
-
-The analysis tools are built on CLDK.
-
-| Tool | Arguments | Result |
-|---|---|---|
-| `locate` | `path`, `line` of at least 1 | `{path, line, signature, name, start_line, end_line}` of the callable around the line, with nulls at module scope |
-| `source` | a `signature` returned by `locate` | `{signature, path, start_line, end_line, text}` with the numbered body |
-| `dataflow` | `path`, `line` | `{signature, edges: [{from_line, to_line, var}]}` with the data-dependence edges of the callable around the line, where `from_line: null` means that the value enters at the callable's entry |
-| `callers` | `name`, optional dotted `module` | `{sites: [{path, line, signature, external}], hidden}` |
-| `callees` | `name`, optional `module` | the same shape, with `external: true` on library calls |
-| `entry_points` | none | `{entry_points: [{path, line, signature}], total, hidden, frameworks, unresolved, errors}` |
-
-The source tools are the HW1 tools. `read_file(path, start_line=1, end_line)` returns `{text}`
-with at most 200 numbered lines per call, `search(pattern, path=".")` returns `{text}` with
-`path:line: text` matches, and `list_dir(path=".")` returns `{path, entries}`.
-
-`edit(path, old, new)` replaces the one exact occurrence of `old` in the open alert's file and
-returns `{path, diff}`, where `diff` is the diff against the pinned commit. `rescan(path)` runs
-Bandit 1.9.4 at MEDIUM and above with `--ignore-nosec` on one workspace file and returns
-`{path, alerts: [{test_id, line, severity, confidence, issue_text}]}`. A scanner error or
-missing scan metrics for that file produces a tool error. The acceptance check rejects
-the patch if the rescan fails.
-
-`submit(label, rationale, evidence)` returns `{alert_id, label, evidence}` where the result's
-`evidence` is the number of ranges. The host records the classification. `label` is 0 or 1,
-`rationale` has at most 2,000 characters, and `evidence` has 1 to 5 ranges
-`{path, start_line, end_line}` that must exist in files the model may read.
-
-Two tools are only for the host and are never offered to the model. `tools/list` marks them with
-`_meta.host_only: true`, and the host drops them. `set_alert(alert_id)` opens an alert and returns
-`{alert_id, path, case}`. It accepts an alert id from `report.json` and, on OWASP, also a bare case
-name such as `BenchmarkTest00011`. It refuses unknown cases and IDs that do not resolve to
-one file. `review_patch()` returns `{path, status, diff, checks}` for the open alert's file.
-It requires a full alert ID because a bare case name supplies neither a line nor a rule.
-
-The server refuses the following requests.
-
-- Reads through `read_file`, `search`, `list_dir`, `locate`, `dataflow`, `source` or `rescan` of
-  an absolute path, a path with `..`, a symlink that leaves the workspace, anything in `.git`, the
-  answer key `expectedresults*.csv`, the `.codeanalyzer` cache or a top-level `results/`. On OWASP
-  the server also refuses every `BenchmarkTest*` file other than the open case, and every case
-  when no alert is open. `callers` and `callees` refuse ambiguous or unknown names and queries
-  about a callable in a forbidden file. Both tools and `entry_points` also filter the returned
-  sites and count omitted entries in `hidden`. `source` refuses unknown signatures and
-  `dataflow` refuses module-level lines.
-- Writes through `edit` to any file other than the open alert's file or to any path outside the
-  workspace, and edits whose `old` text is missing or occurs more than once.
-- Calls to unknown tools and calls with unknown arguments, missing arguments or wrong types.
-- A `submit` when no alert is open, and a `submit` whose evidence lies outside the readable files
-  or past the end of a file.
-
-## The CodeAct agent
-
-The CodeAct agent has the tools `run_python(code)` and `submit`. `run_python` runs the code with
-`exec` in a persistent namespace in my execution kernel, a separate Python process inside the
-sandbox, so a CLDK analysis object stays available across actions. The kernel's working directory
-is a copy of the input named `WORKSPACE`, and the open alert is bound as `ALERT`. The model gets
-back the output, the value of a final expression and any traceback.
-
-I wrote the prompt file with Claude Code in these steps.
-
-1. Clone the CLDK Python SDK and check out the version the agent uses.
-
-   ```bash
-   git clone https://github.com/codellm-devkit/python-sdk.git
-   ```
-
-   ```bash
-   git -C python-sdk checkout v2.0.0
-   ```
-
-2. Start Claude Code and give it the prompt in `prompts/codeact_generation_prompt.md`, which is
-   the exact prompt I used with the paths on my machine. Claude Code reads the SDK source and
-   writes `prompts/codeact_agent.md`, which I then reviewed.
-
-The harness reads the file named by `[codeact] prompt` and appends it to the system prompt after
-my rules for labels, evidence and access. The file tells the agent to create the CLDK analysis on
-`WORKSPACE` once, choose the analysis methods it needs and compose them into helper functions.
+`budget.max_tokens` is 12,000,000 for every target. The small run in `runs/owasp-small` used
+394,742 tokens for 22 OWASP alerts, about 18,000 an alert, so all 297 OWASP alerts need about
+5.3 million tokens. A Radicale run used about 630,000 tokens and the SGLang run in `runs/sglang-1`
+used about 880,000. This projects roughly 7 million tokens for the three targets together.
+At the assumed rate of $0.50 per million tokens, the three soft limits total 36 million
+tokens or $18. This is a planning estimate. Calls interrupted before usage arrives can incur
+charges outside the local total. The team key has a hard $25 cap.
 
 ## What is in the repository
 
 | Path | Contents |
 |---|---|
-| `src/vulnagent/` | the agent with its CLI, loop, model client, budget, tracer and report, the MCP server and host, and the CodeAct toolbox with its execution kernel |
-| `mcp.json`, `policy.yaml` | the server entry and the sandbox policy |
-| `Dockerfile`, `providers/openai.yaml` | the sandbox image and the OpenShell provider profile |
-| `prompts/` | the CodeAct prompt file and the prompt that generated it |
-| `configs/` | `mcp.toml`, `codeact.toml` and the per-target MCP configs in `configs/runs/` |
-| `runs/` | the unedited runs cited in the report, each with its config |
-| `REPORT.md` | the design report, the live-run measurement, the comparisons, the limitations and the contribution statement |
+| `src/vulnagent/` | the agent with its CLI, LangGraph graph, Postgres store, model client, budget, tracer and report, and the MCP server and host |
+| `Dockerfile` | the image for the agent, the test Pod and the MCP server |
+| `k8s/app.yaml` | PVCs, Postgres StatefulSet and headless Service, MCP Deployment and Service, NetworkPolicy |
+| `k8s/run/agent-job.yaml`, `k8s/agent-test-pod.yaml` | the agent Job and the test Pod |
+| `k8s/load/` | one loader Job for each target |
+| `scripts/start_run.sh` | the run start command |
+| `scripts/check_run.py` | checks a trace, report and ledger export |
+| `configs/` | one config for each target |
+| `runs/` | the unedited runs that the report cites, and the test command output |
+| `tests/` | unit and end-to-end tests |
 | `requirements.lock` | the pinned dependencies |
+
+## Optional local development
+
+To run the tests, install the full environment in the virtual environment created above.
+
+```bash
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python -m pytest -q tests
+```
+
+Tests using a target checkout require the pinned source in `targets/<target>`. Use the repository
+and commit in the corresponding loader YAML. `tests/test_cli.py` also needs Postgres on 127.0.0.1 with
+user and database `agent`, given by `TEST_POSTGRES_PORT` and `POSTGRES_PASSWORD`, and the Radicale
+checkout in `targets/radicale`. Without them those tests are skipped.
+
+The five original runs use the course endpoint. The supplementary `runs/radicale-mock-recovery/`
+records a separate four-kill test of the updated image. Its scripted responses, temporary Pod IP
+and synthetic usage apply only to that isolated test. Use the TOML files in `configs/` for grading.
+
+## Rubric index
+
+| Criterion | What earns credit | Evidence |
+|---|---|---|
+| Systems design and claim | Job, Postgres, checkpoints, ledger and unique results | `k8s/run/agent-job.yaml` lines 8–26 and `k8s/app.yaml` lines 32–85. `src/vulnagent/cli.py` lines 125–138 and 171–200 cover sync and resume. `src/vulnagent/store.py` lines 33–51 define the keys. `src/vulnagent/graph.py` lines 95–122 and 193–200 cover step counts, skipping saved rows and ledger writes. |
+| Systems design and claim | Security context, writable volumes and egress | `k8s/run/agent-job.yaml` lines 17–79, `k8s/agent-test-pod.yaml`, `k8s/app.yaml` lines 162–201 and `Dockerfile` (tini). |
+| Experimental design | Four kills and three timing windows | Original runs in `runs/radicale-kills` (trace 52 and 152), `radicale-kills-2` (8–9) and `radicale-kills-3` (81, 129 and 211–212). Updated image in `runs/radicale-mock-recovery` with `kills.log`, trace 8–11, 26–31 and 114, and ledger 3–8. |
+| Experimental design | Test commands | `runs/test-commands/output.txt` and `runs/radicale-mock-recovery/denials.txt`. |
+| Evidence and reproducibility | Deployment from a clean checkout | Commands 1–7 above, the pinned loader Jobs in `k8s/load/` and `scripts/start_run.sh`. |
+| Evidence and reproducibility | Trace, ledger and results agree | Run the step 7 checker with `out` set to each cited run directory. For the scripted test, trace 114 matches the 12 finished calls in the ledger and the report budget. |
+| Interpretation and limitations | Recovery, OpenShell comparison and fault windows | `REPORT.md` sections 1.1–1.4 and Part 2. |

@@ -1,23 +1,33 @@
 [scan]
-paths = ["testcode/BenchmarkTest000*.py"]
+paths = ["testcode/*.py"]
 exclude = []
 min_severity = "MEDIUM"
 bandit_version = "1.9.4"
+max_alerts = 500
 
 [model]
-provider = "anthropic"
-name = "claude-sonnet-5"
+provider = "openai-compatible"
+base_url = "https://llm.example.edu/v1"   # placeholder
+name = "model-name"                       # placeholder
+api_key_var = "LLM_API_KEY"               # the variable name, never the key
 
 [budget]
-max_tokens = 300000
+max_tokens = 300000                       # placeholder: the HW2 value, too low for a full run
 output_allowance = 1024
 max_steps = 400
 
-[agent]
-kind = "mcp"            # or "codeact"
+[run]
+id = "run-001"                            # the run command writes HW3_RUN_ID here
+
+[checkpoint]
+durability = "sync"
+
+[postgres]
+host = "postgres"
+port = 5432
+database = "agent"
+user = "agent"
+password_var = "POSTGRES_PASSWORD"        # the variable name, never the password
 
 [mcp]
-config = "mcp.json"
-
-[sandbox]
-policy = "policy.yaml"
+url = "http://mcp:8000/mcp"

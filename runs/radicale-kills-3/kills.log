@@ -1,0 +1,5 @@
+2026-12-14T02:08:49Z 1797214129.994 kill 1: process kill between two alerts: kubectl exec agent-4dg6w -- sh -c '<wait for the remediation state_change>; kill -9 11' (killed 11 after: {"step": 80, "ts": 1797214129.883119, "run_id": "radicale-kills-3", "alert_id": "radicale-hook-email-init-py-227-B324", "kind": "state_change", "node": "remedia); {"watcher": "in the agent container"}; trace has 80 events
+2026-12-14T02:09:06Z 1797214146.325 kill 2: agent Pod delete during a model call: kubectl delete pod agent-4dg6w; {"open_call": "call-00023"}; trace has 128 events
+2026-12-14T02:09:43Z 1797214183.030 kill 3: Postgres Pod delete between two alerts: kubectl delete pod postgres-0; {"last_step": 211, "last_event": "routing triage", "alert": "radicale-sharing-files-py-208-B301"}; trace has 211 events
+2026-12-14T02:10:03Z 1797214203.186 kill 4: MCP Pod delete during a tool call: kubectl delete pod mcp-66d94fc86c-7jqdt; {"tool_request_step": 279, "tool": "search"}; trace has 283 events
+2026-12-14T02:11:50Z 1797214310.965 job succeeded

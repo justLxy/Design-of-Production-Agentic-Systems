@@ -1,0 +1,2 @@
+2026-12-14T02:03:45Z 1797213825.084 kill 1: MCP Pod delete during a tool call: kubectl delete pod mcp-66d94fc86c-dfb6g; {"tool_request_step": 8, "tool": "locate"}; trace has 8 events
+2026-12-14T02:06:57Z 1797214017.645 job finished before the plan ended

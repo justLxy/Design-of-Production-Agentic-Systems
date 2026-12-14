@@ -1,0 +1,53 @@
+# Test Pod for --test-get-file and --test-access-host: the image, labels, securityContext
+# and volumes of the agent Job Pod, so the same NetworkPolicy and mounts apply.
+#   kubectl exec agent-test -- vulnagent --config /config/config.toml --test-get-file <path>
+apiVersion: v1
+kind: Pod
+metadata:
+  name: agent-test
+  labels:
+    app: agent
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: agent
+      image: vulnagent:hw3
+      imagePullPolicy: IfNotPresent
+      args: ["sleep", "infinity"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: work
+          mountPath: /work
+        - name: tmp
+          mountPath: /tmp
+        - name: inputs
+          mountPath: /inputs
+          readOnly: true
+        - name: config
+          mountPath: /config
+          readOnly: true
+  volumes:
+    - name: work
+      persistentVolumeClaim:
+        claimName: work
+    - name: tmp
+      emptyDir: {}
+    - name: inputs
+      persistentVolumeClaim:
+        claimName: inputs
+        readOnly: true
+    - name: config
+      configMap:
+        name: agent-config
+        optional: true

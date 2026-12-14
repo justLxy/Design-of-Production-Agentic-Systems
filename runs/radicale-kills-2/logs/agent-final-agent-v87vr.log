@@ -1,0 +1,2 @@
+[mcp] lost the MCP server during locate (MCPError: Connection closed); retry in 1 s
+completed: 10 alerts: label 1 = 8, label 0 = 2, null = 0; used 688718 of 12000000 tokens

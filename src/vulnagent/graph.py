@@ -1,8 +1,18 @@
 """Main agent loop: per alert, a classification loop and, for label 1, a remediation loop.
 
-Before each model call and tool execution it checks max_steps. Model calls
-also require a budget check. The tools and
-nudge steps update the no-progress counter. Any of these three can stop the run.
+The run is a LangGraph graph. Each step of the `alert` node settles one alert and
+writes its row to the results table; the checkpointer saves the state (the alert list,
+the cursor and the run status) after every step. A restarted process loads the last
+checkpoint and continues at the cursor, and an alert that already has a row is skipped.
+The `finish` node settles the alerts that are left when the budget or a failsafe ends
+the run early.
+
+Before each model call and tool execution it checks max_steps. The steps are counted
+from the ledger and the trace, not from the checkpoint, so the work of an attempt that
+was killed after the last checkpoint still counts. Model calls also require a budget
+check, and each one is written to the ledger before the request and after the reply.
+The tools and nudge steps update the no-progress counter. Any of these three can stop
+the run.
 After an alert is settled, the runtime (never the model) routes it to
 remediation if its label is 1 and skips remediation otherwise.
 """
@@ -10,8 +20,10 @@ remediation if its label is 1 and skips remediation otherwise.
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 import openai
+from langgraph.graph import END, START, StateGraph
 
 from vulnagent.budget import Budget
 from vulnagent.llm import ModelClient, ModelReply, ToolCall
@@ -30,6 +42,29 @@ class RunStopped(Exception):
         self.status = status
 
 
+class RunState(TypedDict):
+    """The checkpointed state of a run."""
+
+    alerts: list[dict]  # the alerts after the cap, in row order
+    cursor: int  # index of the next alert to settle
+    status: str  # "running", then the terminal status
+    reason: str  # why a failsafe stopped the run
+
+
+def start_state(alerts: list[dict]) -> RunState:
+    return {"alerts": alerts, "cursor": 0, "status": "running", "reason": ""}
+
+
+def build_graph(agent: "Agent") -> StateGraph:
+    graph = StateGraph(RunState)
+    graph.add_node("alert", agent.alert_node)
+    graph.add_node("finish", agent.finish_node)
+    graph.add_conditional_edges(START, agent.next_node, ["alert", "finish"])
+    graph.add_conditional_edges("alert", agent.next_node, ["alert", "finish"])
+    graph.add_edge("finish", END)
+    return graph
+
+
 @dataclass
 class AlertState:
     """Lives while one alert is investigated."""
@@ -42,41 +77,69 @@ class AlertState:
     counted_items: int = 0
 
 class Agent:
-    def __init__(self, cfg: dict, toolbox, trace: Trace, client: ModelClient):
-        # toolbox: LocalToolbox (HW1, in process), McpToolbox or CodeActToolbox
+    def __init__(self, cfg: dict, toolbox, trace: Trace, client: ModelClient, store, attempt: int = 1):
+        # toolbox: McpToolbox, LocalToolbox (HW1, in process) in tests, or None when no alert is left
+        # store: the results table and the ledger (vulnagent.store.Store)
         self.toolbox = toolbox
         self.trace = trace
         self.client = client
+        self.store = store
+        self.attempt = attempt  # the attempt of this process, for the ledger rows
         self.max_steps = cfg["budget"]["max_steps"]
         self.budget = Budget(cfg["budget"]["max_tokens"], cfg["budget"]["output_allowance"], trace)
-        self.tools = toolbox.specs()
+        self.tools = toolbox.specs() if toolbox is not None else []
         self.alerts: list[dict] = []
-        self.rows: dict[str, dict] = {}  # alert_id -> settled report row
-        self.steps = 0  # model calls + tool executions, for max_steps
+        self.rows: dict[str, dict] = store.load_rows()  # alert_id -> settled report row
+        self.call_id: str | None = None  # ledger id of the latest model call
 
-    # Run level
+    @property
+    def steps(self) -> int:
+        """Model calls + tool requests in the whole run, for max_steps: the call_started rows
+        of the ledger and the tool_request events of the trace, which a kill keeps."""
+        return self.store.calls_started + self.trace.tool_requests
 
-    def run(self, alerts: list[dict]) -> TerminalStatus:
-        """Investigate every alert in order; return the run's terminal status."""
-        self.alerts = alerts
+    # Run level: the graph nodes
+
+    def next_node(self, state: RunState) -> str:
+        if state["status"] == "running" and state["cursor"] < len(state["alerts"]):
+            return "alert"
+        return "finish"
+
+    def alert_node(self, state: RunState) -> dict:
+        """One graph step: settle the alert at the cursor, unless it already has a row."""
+        self.alerts = state["alerts"]
+        aid = state["alerts"][state["cursor"]]["alert_id"]
+        update = {"cursor": state["cursor"] + 1}
         try:
-            for alert in alerts:
-                self._investigate(alert)
+            if aid not in self.rows:
+                self._investigate(state["alerts"][state["cursor"]])
         except RunStopped as stop:
-            if stop.status is TerminalStatus.BUDGET_EXHAUSTED:
-                self.settle_remaining("budget_exhausted", "", node="budget")
-            else:
-                self.settle_remaining("error", f"Not classified: the run stopped ({stop}).",
-                                      node=stop.status.value)
-            return stop.status
-        return TerminalStatus.COMPLETED
+            update.update(status=stop.status.value, reason=str(stop))
+        finally:
+            # Also when the alert was skipped: a step that runs again after a Postgres
+            # failure saves its row again (the insert ignores a row that exists).
+            if aid in self.rows:
+                self.store.save_row(self.rows[aid])
+        return update
+
+    def finish_node(self, state: RunState) -> dict:
+        """Settle every alert that has no row yet; the run's status is final here."""
+        self.alerts = state["alerts"]
+        status = TerminalStatus.COMPLETED if state["status"] == "running" else TerminalStatus(state["status"])
+        if status is TerminalStatus.BUDGET_EXHAUSTED:
+            self.settle_remaining("budget_exhausted", "", node="budget")
+        elif status is not TerminalStatus.COMPLETED:
+            self.settle_remaining("error", f"Not classified: the run stopped ({state['reason']}).",
+                                  node=status.value)
+        return {"status": status.value}
 
     def settle_remaining(self, status: str, rationale: str, node: str) -> None:
-        """Give every alert that has no row yet its final row (cutoff, failsafe or crash)."""
+        """Give every alert that has no row yet its final row (cutoff or failsafe)."""
         for alert in self.alerts:
             if alert["alert_id"] not in self.rows:
                 self._settle(alert, node, status, None, rationale, [])
                 self._skip_remediation(alert["alert_id"])
+                self.store.save_row(self.rows[alert["alert_id"]])
 
     # Alert level
 
@@ -88,11 +151,16 @@ class Agent:
             {"role": "user", "content": alert_prompt(alert)},
         ])
         with self.toolbox.open_alert(alert):
-            while aid not in self.rows:
-                reply = self._triage(s)
-                if reply is not None:
-                    self._route(s, reply)
-            self._remediation_stage(s)
+            try:
+                while aid not in self.rows:
+                    reply = self._triage(s)
+                    if reply is not None:
+                        self._route(s, reply)
+            finally:
+                # A submit can settle the row just before the step limit stops
+                # the rest of its batch. Keep the decision and its review route.
+                if aid in self.rows:
+                    self._remediation_stage(s)
 
     def _triage(self, s: AlertState) -> ModelReply | None:
         """Classification turn: one model call; an API failure settles the alert as error."""
@@ -100,7 +168,9 @@ class Agent:
             return self._call_model(s, "classifier")
         except openai.APIError as e:
             aid = s.alert["alert_id"]
-            self.trace.routing(aid, "error", by="runtime", reason=f"model call failed: {type(e).__name__}")
+            # The call keeps its open call_started row: the provider may still have charged it.
+            self.trace.routing(aid, "error", by="runtime", reason=f"model call failed: {type(e).__name__}",
+                               call_id=self.call_id)
             self._settle(s.alert, "triage", "error", None, f"The model call failed: {e}", [])
             return None
 
@@ -119,9 +189,13 @@ class Agent:
                                remaining=check.remaining, required=check.required)
             raise RunStopped(TerminalStatus.BUDGET_EXHAUSTED, "token budget exhausted")
 
-        self.steps += 1
+        model = self.client.model
+        self.call_id = self.store.start_call(aid, self.attempt, role, model)
         reply = self.client.complete(s.items, self.tools)
-        self.trace.model_call(aid, role, self.client.model, reply.usage,
+        # Ledger first. If the process dies between the two writes, the next start copies
+        # the call_finished row into the trace, so the trace and the ledger still agree.
+        self.store.finish_call(self.call_id, aid, self.attempt, role, model, reply.usage)
+        self.trace.model_call(aid, role, model, reply.usage, call_id=self.call_id,
                               finish_reason=reply.finish_reason)
         s.items += reply.output_items
         s.counted_tokens = reply.usage["input"] + reply.usage["output"]
@@ -151,7 +225,6 @@ class Agent:
         progressed = False
         for i, call in enumerate(calls):
             self._check_step(aid)
-            self.steps += 1
             reason = None
             if stage == "remediation" and call.name == "submit":
                 reason = "submit is only for the classification stage"
@@ -165,14 +238,15 @@ class Agent:
             obs = self.toolbox.dispatch(aid, call.id, call.name, call.arguments)
             s.items.append(obs.as_item())
             if call.name == "submit" and obs.ok:
-                # Calls after an accepted submit are not run, but each one is still recorded.
-                for rest in calls[i + 1:]:
-                    obs = self.toolbox.decline(aid, rest.id, rest.name, rest.arguments,
-                                               "not run: this alert was already submitted")
-                    s.items.append(obs.as_item())
                 args = json.loads(call.arguments)
                 self._settle(s.alert, "submit", "classified", args["label"],
                              args["rationale"], args["evidence"])
+                # A dispatcher refusal also writes a tool_request and costs a step.
+                for rest in calls[i + 1:]:
+                    self._check_step(aid)
+                    obs = self.toolbox.decline(aid, rest.id, rest.name, rest.arguments,
+                                               "not run: this alert was already submitted")
+                    s.items.append(obs.as_item())
                 return
             key = _call_key(call)
             progressed |= obs.ok and key not in s.seen_calls
@@ -221,7 +295,7 @@ class Agent:
                 reply = self._call_model(s, "remediator")
             except openai.APIError as e:
                 self.trace.routing(aid, "end_remediation", by="runtime",
-                                   reason=f"model call failed: {type(e).__name__}")
+                                   reason=f"model call failed: {type(e).__name__}", call_id=self.call_id)
                 return
             if reply.tool_calls:
                 self.trace.routing(aid, "tools", by="model")

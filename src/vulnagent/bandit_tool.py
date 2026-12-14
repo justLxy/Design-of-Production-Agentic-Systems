@@ -65,6 +65,18 @@ def parse_results(data: dict) -> list[dict]:
     return alerts
 
 
+SEVERITY_RANK = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+
+
+def cap_alerts(alerts: list[dict], max_alerts: int) -> list[dict]:
+    """Keep the first max_alerts: HIGH before MEDIUM, then path, line and test_id.
+
+    The kept alerts come back in the row order (path, line, test_id).
+    """
+    kept = sorted(alerts, key=lambda a: (SEVERITY_RANK[a["severity"]], a["path"], a["line"], a["test_id"]))
+    return sorted(kept[:max_alerts], key=lambda a: (a["path"], a["line"], a["test_id"]))
+
+
 def run_bandit(input_dir: Path, scan: dict, *, single_file: str | None = None) -> list[dict]:
     """Run Bandit from the target root and return the parsed alerts."""
     installed = version("bandit")

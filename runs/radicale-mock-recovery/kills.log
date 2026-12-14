@@ -1,0 +1,16 @@
+1797218489.960 initial agent agent-djd54
+1797218493.186 endpoint received 1797218493.015795 request 1 radicale/auth/oauth2.py 60
+1797218493.612 locate step 8 last step 8
+1797218493.612 kubectl delete pod mcp-66d94fc86c-2f5hc --wait=false
+1797218493.651 pod "mcp-66d94fc86c-2f5hc" deleted from default namespace
+1797218541.536 endpoint received 1797218541.484335 request 2 radicale/auth/oauth2.py 60
+1797218541.537 kubectl delete pod postgres-0 --wait=false
+1797218541.593 pod "postgres-0" deleted from default namespace
+1797218541.867 armed SIGKILL for agent PID 11 after second remediation
+1797218546.221 SIGKILL watcher step 26 last step 26 Defaulted container "agent" out of: agent, wait-for-postgres (init)
+1797218548.389 endpoint received 1797218548.2668202 request 4 radicale/hook/email/__init__.py 227
+1797218548.442 container restarts 1
+1797218548.495 kubectl delete pod agent-djd54 --wait=false
+1797218548.545 pod "agent-djd54" deleted from default namespace
+1797218570.118 job.batch/agent condition met
+1797218570.173 final agent agent-ndjm5
